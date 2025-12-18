@@ -1,0 +1,4 @@
+/* @vite type=postcss */
+@tailwind base;
+@tailwind components;
+@tailwind utilities;

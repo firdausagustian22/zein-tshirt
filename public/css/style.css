@@ -1,0 +1,178 @@
+/* =======================================================
+   GLOBAL UTILITIES & VARIABLES
+   ======================================================= */
+:root {
+    --primary-color: #BB3322;
+    --primary-light: #D54636;
+    --text-dark: #1F2937;
+    --text-light: #6B7280;
+    --background-color: #F4F7F9;
+    --card-bg: #FFFFFF;
+    
+    --radius-lg: 0.75rem; /* Sudut membulat */
+    --shadow-soft: 0 4px 12px rgba(0, 0, 0, 0.05); /* Bayangan halus */
+}
+
+body {
+    background-color: var(--background-color);
+}
+
+.text-primary { color: var(--primary-color); }
+
+/* =======================================================
+   2. DASHBOARD CARDS (4 Kartu Data)
+   ======================================================= */
+
+.dashboard-cards {
+    display: grid;
+    /* Grid 4 kolom untuk desktop, 1 kolom untuk mobile, 2 kolom untuk tablet */
+    grid-template-columns: repeat(4, 1fr);
+    gap: 1.5rem; /* gap-6 */
+    margin-bottom: 2rem; /* mb-8 */
+}
+
+/* Base Card Style */
+.data-card {
+    background-color: var(--card-bg);
+    padding: 1.5rem; /* p-6 */
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-soft);
+    border-left: 4px solid transparent; /* Aksen warna */
+    transition: all 0.2s ease;
+}
+
+.data-card-content {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.data-card h3 {
+    font-size: 0.8rem; /* text-xs */
+    font-weight: 500;
+    color: var(--text-light);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    margin-bottom: 0.5rem;
+}
+
+.data-card .value {
+    font-size: 2rem; /* text-3xl */
+    font-weight: 800;
+    color: var(--text-dark);
+}
+
+/* Icon Styling (Container Bundar di Kanan) */
+.data-card .icon-container {
+    width: 3rem;
+    height: 3rem;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.25rem;
+}
+
+/* Coloring specific cards based on the image */
+
+/* 1. Pesanan Aktif (Biru) */
+.card-pesanan-aktif { border-left-color: #3B82F6; }
+.card-pesanan-aktif .icon-container { background-color: #EFF6FF; color: #3B82F6; }
+
+/* 2. Produk Tersedia (Hijau) */
+.card-produk-tersedia { border-left-color: #10B981; }
+.card-produk-tersedia .icon-container { background-color: #D1FAE5; color: #10B981; }
+
+/* 3. Jumlah Pelanggan (Kuning) */
+.card-pelanggan { border-left-color: #F59E0B; }
+.card-pelanggan .icon-container { background-color: #FFFBEB; color: #F59E0B; }
+
+/* 4. Pendapatan Bulan Ini (Merah Marun Primer) */
+.card-pendapatan { border-left-color: var(--primary-color); }
+.card-pendapatan .icon-container { background-color: #FCEBEC; color: var(--primary-color); }
+
+
+/* =======================================================
+   3. PESANAN TERBARU TABLE
+   ======================================================= */
+
+.pesanan-terbaru-container {
+    background-color: var(--card-bg);
+    padding: 1.5rem;
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-soft);
+}
+
+.pesanan-terbaru-container h2 {
+    font-size: 1.25rem; /* text-xl */
+    font-weight: 700;
+    color: var(--text-dark);
+    margin-bottom: 1.5rem;
+}
+
+.pesanan-terbaru-table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.pesanan-terbaru-table th, 
+.pesanan-terbaru-table td {
+    padding: 0.9rem 1.5rem;
+    text-align: left;
+    border-bottom: 1px solid #F3F4F6;
+}
+
+.pesanan-terbaru-table th {
+    font-size: 0.75rem; /* text-xs */
+    font-weight: 600;
+    color: var(--text-light);
+    text-transform: uppercase;
+    background-color: #FAFAFA;
+}
+
+.pesanan-terbaru-table td {
+    font-size: 0.9rem; /* text-sm */
+    color: var(--text-dark);
+}
+
+/* Status Badge Styling */
+.status-badge {
+    padding: 0.25rem 0.75rem;
+    border-radius: 9999px; /* rounded-full */
+    font-size: 0.75rem;
+    font-weight: 600;
+    display: inline-block;
+}
+
+.status-proses { background-color: #FEF3C7; color: #B45309; /* Kuning/Orange */ }
+.status-selesai { background-color: #D1FAE5; color: #059669; /* Hijau */ }
+.status-belum { background-color: #FEE2E2; color: #DC2626; /* Merah */ }
+
+/* Link "Lihat Semua Pesanan" */
+.view-all-link {
+    display: block;
+    text-align: right;
+    margin-top: 1rem;
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: var(--primary-color);
+    text-decoration: none;
+    transition: color 0.2s ease;
+}
+
+.view-all-link:hover {
+    color: var(--primary-light);
+    text-decoration: underline;
+}
+
+/* RESPONSIVENESS */
+@media (max-width: 1024px) {
+    .dashboard-cards {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+@media (max-width: 640px) {
+    .dashboard-cards {
+        grid-template-columns: 1fr;
+    }
+}
