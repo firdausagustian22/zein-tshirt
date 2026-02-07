@@ -7,67 +7,190 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use App\Models\Transaksi;
 use App\Models\Invoice;
+use App\Models\InvoicePayment;
 use Carbon\Carbon;
 use App\Exports\LaporanHarianExport;
+use App\Exports\LaporanBulananMatrixExport;
+use App\Exports\LaporanTahunanMatrixExport;
+use App\Exports\LaporanPiutangExport;
 use Maatwebsite\Excel\Facades\Excel;
+
+
 
 class BendaharaController extends Controller
 {
-    public function dashboard()
-    {
-        return view('bendahara.dashboard');
+    public function dashboard(Request $request)
+{
+    /*
+    |--------------------------------------------------------------------------
+    | 0️⃣ PERIODE (CUSTOM / DEFAULT 7 HARI)
+    |--------------------------------------------------------------------------
+    */
+    if ($request->filled(['start', 'end'])) {
+        $startDate = Carbon::parse($request->start)->startOfDay();
+        $endDate   = Carbon::parse($request->end)->endOfDay();
+    } else {
+        $startDate = now()->subDays(6)->startOfDay();
+        $endDate   = now()->endOfDay();
     }
 
-    /**
-     * ============================
-     * ENDPOINT: LAPORAN HARIAN
-     * ============================
-     */
+    /*
+    |--------------------------------------------------------------------------
+    | 1️⃣ PEMBAYARAN INVOICE (ONLINE)
+    |--------------------------------------------------------------------------
+    */
+    $dpHariIni = InvoicePayment::whereBetween('tanggal_bayar', [$startDate, $endDate])
+        ->where('tipe', 'DP')
+        ->sum('jumlah');
 
-    protected function hitungSaldoGlobal()
-{
-    // =========================
-    // UANG MASUK OFFLINE
-    // =========================
-    $offlineMasuk = Transaksi::where(function ($q) {
+    $pelunasanHariIni = InvoicePayment::whereBetween('tanggal_bayar', [$startDate, $endDate])
+        ->where('tipe', 'PELUNASAN')
+        ->sum('jumlah');
+
+    $pendapatanInvoice = InvoicePayment::whereBetween('tanggal_bayar', [$startDate, $endDate])
+        ->sum('jumlah');
+
+    $transaksiOfflineHariIni = Transaksi::whereBetween('created_at', [$startDate, $endDate])
+        ->where(function ($q) {
             $q->whereNull('jenis')
               ->orWhere('jenis', '!=', 'pengeluaran');
         })
         ->sum('total');
 
-    // =========================
-    // INVOICE ONLINE (LUNAS)
-    // =========================
-    $invoiceLunas = Invoice::whereIn(
-            DB::raw('LOWER(status_pembayaran)'),
-            ['lunas', 'paid']
-        )
-        ->sum('total');
+    $pendapatanHariIni = $pendapatanInvoice + $transaksiOfflineHariIni;
 
-    // =========================
-    // INVOICE ONLINE (DP)
-    // =========================
-    $invoiceDP = Invoice::whereNotIn(
-            DB::raw('LOWER(status_pembayaran)'),
-            ['lunas', 'paid']
-        )
-        ->sum('dp');
+    /*
+    |--------------------------------------------------------------------------
+    | 4️⃣ TOTAL PIUTANG
+    |--------------------------------------------------------------------------
+    */
+    $totalPiutang = Invoice::withSum('payments', 'jumlah')
+        ->whereIn('status_pembayaran', ['DP', 'Belum Bayar'])
+        ->get()
+        ->sum(function ($invoice) {
+            $sisa = $invoice->total - ($invoice->payments_sum_jumlah ?? 0);
+            return $sisa > 0 ? $sisa : 0;
+        });
 
-    // =========================
-    // PENGELUARAN
-    // =========================
-    $pengeluaran = Transaksi::where('jenis', 'pengeluaran')
+    /*
+    |--------------------------------------------------------------------------
+    | 5️⃣ TRANSAKSI (TABEL)
+    |--------------------------------------------------------------------------
+    */
+    $transaksiInvoice = InvoicePayment::with('invoice')
+        ->whereBetween('tanggal_bayar', [$startDate, $endDate])
+        ->get()
+        ->map(fn ($item) => [
+            'waktu'  => $item->tanggal_bayar,
+            'kode'   => $item->invoice->invoice_number ?? '-',
+            'nama'   => $item->invoice->nama_pelanggan ?? '-',
+            'tipe'   => $item->tipe,
+            'jumlah' => $item->jumlah,
+            'sumber' => 'Invoice',
+        ]);
+
+    $transaksiOffline = Transaksi::whereBetween('created_at', [$startDate, $endDate])
+        ->where(function ($q) {
+            $q->whereNull('jenis')
+              ->orWhere('jenis', '!=', 'pengeluaran');
+        })
+        ->get()
+        ->map(fn ($item) => [
+            'waktu'  => $item->created_at,
+            'kode'   => $item->kode_transaksi ?? '-',
+            'nama'   => $item->nama_pelanggan ?? 'Offline',
+            'tipe'   => 'OFFLINE',
+            'jumlah' => $item->total,
+            'sumber' => 'Offline',
+        ]);
+
+    $transaksiHariIni = $transaksiInvoice
+        ->merge($transaksiOffline)
+        ->sortBy('waktu')
+        ->values();
+
+        
+
+    /*
+    |--------------------------------------------------------------------------
+    | 6️⃣ GRAFIK CASHFLOW (KUNCI 7 HARI TERAKHIR)
+    |--------------------------------------------------------------------------
+    */
+    $chartLabels     = [];
+$chartMasukData  = [];
+$chartKeluarData = [];
+
+$hariIndo = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
+
+for ($i = 6; $i >= 0; $i--) {
+    $date = now()->subDays($i);
+
+    // ✅ PEMASUKAN = TOTAL
+    $masuk = InvoicePayment::whereDate('tanggal_bayar', $date)->sum('jumlah')
+        + Transaksi::whereDate('created_at', $date)
+            ->where(function ($q) {
+                $q->whereNull('jenis')
+                  ->orWhere('jenis', '!=', 'pengeluaran');
+            })
+            ->sum('total');
+
+    // ✅ PENGELUARAN = KREDIT
+    $keluar = Transaksi::whereDate('created_at', $date)
+        ->where('jenis', 'pengeluaran')
         ->sum('kredit');
 
-    // =========================
-    // SALDO AKHIR REALTIME
-    // =========================
-    return
-        $offlineMasuk
-        + $invoiceLunas
-        + $invoiceDP
-        - $pengeluaran;
+    $chartLabels[]     = $hariIndo[$date->dayOfWeek]; // 🔥 Bahasa Indonesia
+    $chartMasukData[]  = (float) $masuk;
+    $chartKeluarData[] = (float) $keluar;
 }
+
+
+/* total pengeluaran hari ini (AMAN, TIDAK DIUBAH LOGIKANYA) */
+$totalPengeluaran = Transaksi::whereBetween(
+        'created_at',
+        [now()->startOfDay(), now()->endOfDay()]
+    )
+    ->where('jenis', 'pengeluaran')
+    ->sum('kredit');
+
+return view('bendahara.dashboard', compact(
+    'pendapatanHariIni',
+    'totalPengeluaran',
+    'totalPiutang',
+    'transaksiOfflineHariIni',
+    'transaksiHariIni',
+    'chartLabels',
+    'chartMasukData',
+    'chartKeluarData',
+    'startDate',
+    'endDate'
+));
+
+
+
+$totalPengeluaran = Transaksi::whereBetween('created_at', [$startDate, $endDate])
+    ->where('jenis', 'pengeluaran')
+    ->sum('kredit');
+
+    return view('bendahara.dashboard', compact(
+    'pendapatanHariIni',
+    'totalPengeluaran',
+    'totalPiutang',
+    'transaksiOfflineHariIni',
+    'transaksiHariIni',
+    'chartLabels',
+    'chartMasukData',
+    'chartKeluarData',
+    'startDate',
+    'endDate'
+));
+
+
+}
+
+
+
+
 
 
     /**
@@ -116,9 +239,9 @@ class BendaharaController extends Controller
         ->where('created_at', '<', $tanggal_awal)
         ->sum('total');
 
-    $saldoAwal += Invoice::where('tanggal_pesan', '<', $tanggal_awal)
-        ->whereIn('status_pembayaran', ['lunas', 'paid'])
-        ->sum('total');
+    $saldoAwal += InvoicePayment::where('tanggal_bayar', '<', $tanggal_awal)
+    ->sum('jumlah');
+
 
     $saldoAwal += Invoice::where('tanggal_pesan', '<', $tanggal_awal)
         ->whereNotIn('status_pembayaran', ['lunas', 'paid'])
@@ -159,24 +282,24 @@ class BendaharaController extends Controller
     }
 
     // ONLINE
-    $online = Invoice::whereBetween('tanggal_pesan', [$tanggal_awal, $tanggal_akhir])
-        ->when($filterMetode, fn ($q) => $q->whereIn('metode_pembayaran', $filterMetode))
-        ->when($searchKey, fn ($q) => $q->where('invoice_number', 'LIKE', "%$searchKey%"))
-        ->get();
+    $payments = InvoicePayment::with('invoice')
+    ->whereBetween('tanggal_bayar', [$tanggal_awal, $tanggal_akhir])
+    ->when($filterMetode, fn ($q) => $q->whereIn('metode', $filterMetode))
+    ->get();
 
-    foreach ($online as $i) {
-        $isLunas = in_array(strtolower($i->status_pembayaran), ['lunas', 'paid']);
+foreach ($payments as $p) {
+    $badge = strtolower($p->tipe) === 'dp' ? 'dp' : 'lunas';
 
-        $raw[] = [
-            'datetime'   => Carbon::parse($i->tanggal_pesan),
-            'no_inv'     => $i->invoice_number,
-            'keterangan' => $isLunas ? 'Invoice Lunas' : 'DP Invoice',
-            'badge'      => $isLunas ? 'lunas' : 'dp',
-            'metode'     => $i->metode_pembayaran,
-            'debit'      => $isLunas ? (float) $i->total : (float) $i->dp,
-            'kredit'     => 0,
-        ];
-    }
+    $raw[] = [
+        'datetime'   => Carbon::parse($p->tanggal_bayar),
+        'no_inv'     => $p->invoice->invoice_number ?? '-',
+        'keterangan' => 'Invoice Online',
+        'badge'      => $badge,
+        'metode'     => $p->metode,
+        'debit'      => (float) $p->jumlah,
+        'kredit'     => 0,
+    ];
+}
 
     // PENGELUARAN
     $pengeluaran = Transaksi::where('jenis', 'pengeluaran')
@@ -248,6 +371,43 @@ class BendaharaController extends Controller
     ];
 }
 
+private function hitungSaldoGlobal()
+{
+    /*
+    |--------------------------------------------------------------------------
+    | TOTAL DEBIT (UANG MASUK)
+    |--------------------------------------------------------------------------
+    */
+
+    // Invoice Online (DP + LUNAS)
+    $debitInvoice = InvoicePayment::sum('jumlah');
+
+    // Transaksi Offline Masuk
+    $debitOffline = Transaksi::where(function ($q) {
+            $q->whereNull('jenis')
+              ->orWhere('jenis', '!=', 'pengeluaran');
+        })
+        ->sum('total');
+
+    /*
+    |--------------------------------------------------------------------------
+    | TOTAL KREDIT (UANG KELUAR)
+    |--------------------------------------------------------------------------
+    */
+
+    // Pengeluaran Operasional
+    $kreditPengeluaran = Transaksi::where('jenis', 'pengeluaran')
+        ->sum('kredit');
+
+    /*
+    |--------------------------------------------------------------------------
+    | SALDO GLOBAL (SALDO SAAT INI)
+    |--------------------------------------------------------------------------
+    */
+
+    return ($debitInvoice + $debitOffline) - $kreditPengeluaran;
+}
+
 
 
     /**
@@ -292,121 +452,395 @@ class BendaharaController extends Controller
         return back()->with('success', 'Pengeluaran berhasil dicatat');
     }
 
-   public function laporanBulanan(Request $request)
+    protected function buildMatrixBulanan(Request $request)
 {
     $awal = $request->tanggal_awal
-        ? Carbon::parse($request->tanggal_awal)->startOfMonth()
-        : Carbon::now()->startOfYear();
+        ? Carbon::parse($request->tanggal_awal)->startOfDay()
+        : Carbon::now()->startOfMonth();
 
     $akhir = $request->tanggal_akhir
-        ? Carbon::parse($request->tanggal_akhir)->endOfMonth()
-        : Carbon::now()->endOfYear();
+        ? Carbon::parse($request->tanggal_akhir)->endOfDay()
+        : Carbon::now()->endOfMonth();
 
-    $metodes = ['CASH', 'BRI', 'BCA'];
+    $metodes = ['CASH','BRI','BCA'];
+    $matrix  = [];
 
-    $data = DB::query()
-    ->fromSub(function ($q) use ($awal, $akhir) {
-
-        // ======================
-        // TRANSAKSI OFFLINE + PENGELUARAN
-        // ======================
-        $q->selectRaw('
-            YEAR(created_at) as tahun,
-            MONTH(created_at) as bulan,
-            UPPER(metode_pembayaran) as metode,
-            SUM(
-                CASE
-                    WHEN jenis IS NULL OR jenis != "pengeluaran"
-                    THEN total
-                    ELSE 0
-                END
-            ) as pemasukan,
-            SUM(
-                CASE
-                    WHEN jenis = "pengeluaran"
-                    THEN kredit
-                    ELSE 0
-                END
-            ) as pengeluaran
-        ')
-        ->from('transaksis')
-        ->whereBetween('created_at', [$awal, $akhir])
-        ->groupBy(
-            DB::raw('YEAR(created_at)'),
-            DB::raw('MONTH(created_at)'),
-            DB::raw('UPPER(metode_pembayaran)')
-        )
-
-        // ======================
-        // UNION INVOICE ONLINE
-        // ======================
-        ->unionAll(
-
-            DB::table('invoices')
-                ->selectRaw('
-                    YEAR(tanggal_pesan) as tahun,
-                    MONTH(tanggal_pesan) as bulan,
-                    UPPER(metode_pembayaran) as metode,
-                    SUM(
-                        CASE
-                            WHEN LOWER(status_pembayaran) IN ("lunas","paid")
-                            THEN total
-                            ELSE dp
-                        END
-                    ) as pemasukan,
-                    0 as pengeluaran
-                ')
-                ->whereBetween('tanggal_pesan', [$awal, $akhir])
-                ->groupBy(
-                    DB::raw('YEAR(tanggal_pesan)'),
-                    DB::raw('MONTH(tanggal_pesan)'),
-                    DB::raw('UPPER(metode_pembayaran)')
-                )
-        );
-
-    }, 'x')
-    ->orderBy('tahun')
-    ->orderBy('bulan')
-    ->get();
-
-
-
-    $laporan = [];
-
-    foreach ($data as $row) {
-        if (!in_array($row->metode, $metodes)) continue;
-
-        $key = sprintf('%04d-%02d', $row->tahun, $row->bulan);
-
-        if (!isset($laporan[$key])) {
-            $laporan[$key] = [
-                'bulan'       => Carbon::create($row->tahun, $row->bulan)->translatedFormat('F Y'),
-                'pemasukan'   => array_fill_keys($metodes, 0),
-                'pengeluaran' => array_fill_keys($metodes, 0),
-            ];
-        }
-
-        $laporan[$key]['pemasukan'][$row->metode]   += (float) $row->pemasukan;
-        $laporan[$key]['pengeluaran'][$row->metode] += (float) $row->pengeluaran;
+    // 1️⃣ SIAPKAN SEMUA TANGGAL
+    for ($d = $awal->copy(); $d <= $akhir; $d->addDay()) {
+        $tgl = $d->format('Y-m-d');
+        $matrix[$tgl] = [
+            'tanggal' => $d->translatedFormat('j M Y'),
+            'in'  => array_fill_keys($metodes, 0),
+            'out' => array_fill_keys($metodes, 0),
+            'total' => 0,
+        ];
     }
 
+    // 2️⃣ TRANSAKSI OFFLINE + PENGELUARAN
+    $transaksi = DB::table('transaksis')
+        ->whereBetween('created_at', [$awal, $akhir])
+        ->get();
+
+    foreach ($transaksi as $t) {
+        $tgl = Carbon::parse($t->created_at)->format('Y-m-d');
+        $metode = strtoupper($t->metode_pembayaran);
+
+        if (!isset($matrix[$tgl]) || !in_array($metode, $metodes)) continue;
+
+        if ($t->jenis === 'pengeluaran') {
+            $matrix[$tgl]['out'][$metode] += (float) $t->kredit;
+        } else {
+            $matrix[$tgl]['in'][$metode]  += (float) $t->total;
+        }
+    }
+
+    // 3️⃣ INVOICE ONLINE
+$payments = DB::table('invoice_payments')
+    ->whereBetween('tanggal_bayar', [$awal, $akhir])
+    ->get();
+
+foreach ($payments as $p) {
+    $tgl = Carbon::parse($p->tanggal_bayar)->format('Y-m-d');
+    $metode = strtoupper($p->metode);
+
+    if (!isset($matrix[$tgl]) || !in_array($metode, $metodes)) continue;
+
+    // DP & Pelunasan sama-sama uang masuk
+    $matrix[$tgl]['in'][$metode] += (float) $p->jumlah;
+}
+
+    // 4️⃣ TOTAL HARIAN
+    foreach ($matrix as &$row) {
+        $row['total'] =
+            array_sum($row['in']) - array_sum($row['out']);
+    }
+
+    return $matrix;
+}
+
+   public function laporanBulanan(Request $request)
+{
+    $matrix = $this->buildMatrixBulanan($request);
 
     $totalMasuk  = 0;
     $totalKeluar = 0;
 
-    foreach ($laporan as $b) {
-        $totalMasuk  += array_sum($b['pemasukan']);
-        $totalKeluar += array_sum($b['pengeluaran']);
+    foreach ($matrix as $row) {
+        $totalMasuk  += array_sum($row['in']);
+        $totalKeluar += array_sum($row['out']);
     }
 
+    $awal = $request->tanggal_awal
+        ? Carbon::parse($request->tanggal_awal)
+        : Carbon::now()->startOfMonth();
+
+    $akhir = $request->tanggal_akhir
+        ? Carbon::parse($request->tanggal_akhir)
+        : Carbon::now()->endOfMonth();
+
     return view('bendahara.laporan_bulanan', compact(
-        'laporan',
+        'matrix',
         'awal',
         'akhir',
         'totalMasuk',
         'totalKeluar'
     ));
 }
+
+
+public function exportBulananExcel(Request $request)
+{
+    $matrix = $this->buildMatrixBulanan($request);
+
+    return Excel::download(
+        new LaporanBulananMatrixExport(
+            $matrix,
+            Carbon::parse($request->tanggal_awal),
+            Carbon::parse($request->tanggal_akhir)
+        ),
+        'laporan-bulanan-matrix.xlsx'
+    );
+}
+
+protected function buildMatrixTahunanExport(int $tahun): array
+{
+    $awal  = Carbon::create($tahun, 1, 1)->startOfDay();
+    $akhir = Carbon::create($tahun, 12, 31)->endOfDay();
+
+    $metodes = ['CASH','BRI','BCA'];
+    $matrix  = [];
+
+    for ($m = 1; $m <= 12; $m++) {
+        $key = sprintf('%04d-%02d', $tahun, $m);
+
+        $matrix[$key] = [
+            'bulan' => Carbon::create($tahun, $m, 1)->translatedFormat('F'),
+            'in'    => array_fill_keys($metodes, 0),
+            'out'   => array_fill_keys($metodes, 0),
+            'total' => 0,
+        ];
+    }
+
+    // 🔹 TRANSAKSI
+    $transaksi = DB::table('transaksis')
+        ->whereBetween('created_at', [$awal, $akhir])
+        ->get();
+
+    foreach ($transaksi as $t) {
+        $bulan  = Carbon::parse($t->created_at)->format('Y-m');
+        $metode = strtoupper($t->metode_pembayaran);
+
+        if (!isset($matrix[$bulan]) || !in_array($metode, $metodes)) continue;
+
+        if ($t->jenis === 'pengeluaran') {
+            $matrix[$bulan]['out'][$metode] += (float) $t->kredit;
+        } else {
+            $matrix[$bulan]['in'][$metode]  += (float) $t->total;
+        }
+    }
+
+    // 🔹 INVOICE
+$payments = DB::table('invoice_payments')
+    ->whereBetween('tanggal_bayar', [$awal, $akhir])
+    ->get();
+
+foreach ($payments as $p) {
+    $bulan  = Carbon::parse($p->tanggal_bayar)->format('Y-m');
+    $metode = strtoupper($p->metode);
+
+    if (!isset($matrix[$bulan]) || !in_array($metode, $metodes)) continue;
+
+    // DP & Pelunasan = uang masuk
+    $matrix[$bulan]['in'][$metode] += (float) $p->jumlah;
+}
+
+
+    foreach ($matrix as &$row) {
+        $row['total'] = array_sum($row['in']) - array_sum($row['out']);
+    }
+
+    return array_values($matrix);
+}
+
+
+
+
+public function laporanTahunan(Request $request)
+{
+    $tahun = $request->tahun ?? now()->year;
+
+    $awal  = Carbon::create($tahun, 1, 1)->startOfDay();
+    $akhir = Carbon::create($tahun, 12, 31)->endOfDay();
+
+    $metodes = ['CASH','BRI','BCA'];
+    $matrix  = [];
+
+    /*
+    |--------------------------------------------------------------------------
+    | 0️⃣ HITUNG SALDO AWAL (SALDO AKHIR TAHUN SEBELUMNYA)
+    |--------------------------------------------------------------------------
+    */
+    $saldoAwal = DB::table('transaksis')
+        ->where('created_at', '<', $awal)
+        ->selectRaw("
+            COALESCE(SUM(CASE WHEN jenis = 'masuk' THEN total ELSE 0 END),0)
+            -
+            COALESCE(SUM(CASE WHEN jenis = 'pengeluaran' THEN kredit ELSE 0 END),0)
+            AS saldo_awal
+        ")
+        ->value('saldo_awal');
+
+    /*
+    |--------------------------------------------------------------------------
+    | 1️⃣ SIAPKAN 12 BULAN
+    |--------------------------------------------------------------------------
+    */
+    for ($m = 1; $m <= 12; $m++) {
+        $key = sprintf('%04d-%02d', $tahun, $m);
+
+        $matrix[$key] = [
+            'bulan' => Carbon::create($tahun, $m, 1)->translatedFormat('F Y'),
+            'in'    => array_fill_keys($metodes, 0),
+            'out'   => array_fill_keys($metodes, 0),
+            'total' => 0,
+        ];
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | 2️⃣ TRANSAKSI OFFLINE
+    |--------------------------------------------------------------------------
+    */
+    $transaksi = DB::table('transaksis')
+        ->whereBetween('created_at', [$awal, $akhir])
+        ->get();
+
+    foreach ($transaksi as $t) {
+        $bulan  = Carbon::parse($t->created_at)->format('Y-m');
+        $metode = strtoupper($t->metode_pembayaran);
+
+        if (!isset($matrix[$bulan]) || !in_array($metode, $metodes)) continue;
+
+        if ($t->jenis === 'pengeluaran') {
+            $matrix[$bulan]['out'][$metode] += (float) $t->kredit;
+        } else {
+            $matrix[$bulan]['in'][$metode]  += (float) $t->total;
+        }
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | 3️⃣ INVOICE ONLINE
+    |--------------------------------------------------------------------------
+    */
+$payments = DB::table('invoice_payments')
+    ->whereBetween('tanggal_bayar', [$awal, $akhir])
+    ->get();
+
+foreach ($payments as $p) {
+    $bulan  = Carbon::parse($p->tanggal_bayar)->format('Y-m');
+    $metode = strtoupper($p->metode);
+
+    if (!isset($matrix[$bulan]) || !in_array($metode, $metodes)) continue;
+
+    $matrix[$bulan]['in'][$metode] += (float) $p->jumlah;
+}
+
+    /*
+    |--------------------------------------------------------------------------
+    | 4️⃣ TOTAL PER BULAN & GRAND TOTAL
+    |--------------------------------------------------------------------------
+    */
+    $totalMasuk  = 0;
+    $totalKeluar = 0;
+
+    foreach ($matrix as &$row) {
+        $masuk  = array_sum($row['in']);
+        $keluar = array_sum($row['out']);
+
+        $row['total'] = $masuk - $keluar;
+
+        $totalMasuk  += $masuk;
+        $totalKeluar += $keluar;
+    }
+
+    $saldoAkhir = $saldoAwal + $totalMasuk - $totalKeluar;
+
+    return view('bendahara.laporan_tahunan', compact(
+        'matrix',
+        'tahun',
+        'totalMasuk',
+        'totalKeluar',
+        'saldoAwal',
+        'saldoAkhir'
+    ));
+}
+
+public function exportTahunan(Request $request)
+{
+    $tahun = $request->tahun ?? now()->year;
+
+    // ⚠️ pakai logika yang SAMA dengan halaman laporan
+   $matrix = $this->buildMatrixTahunanExport($tahun);
+    $totalMasuk = collect($matrix)->sum(fn($r) =>
+        $r['in']['CASH'] + $r['in']['BRI'] + $r['in']['BCA']
+    );
+    $totalKeluar = collect($matrix)->sum(fn($r) =>
+        $r['out']['CASH'] + $r['out']['BRI'] + $r['out']['BCA']
+    );
+
+    return Excel::download(
+    new LaporanTahunanMatrixExport($matrix, $tahun),
+    "Laporan-Keuangan-Tahunan-{$tahun}.xlsx"
+);
+}
+
+public function laporanPiutang(Request $request)
+{
+    $query = Invoice::withSum('payments as total_bayar', 'jumlah');
+
+    // 🔹 Filter status
+    if ($request->status && $request->status !== 'all') {
+        if ($request->status === 'lunas') {
+            $query->havingRaw('total - COALESCE(total_bayar,0) <= 0');
+        } elseif ($request->status === 'belum_lunas') {
+            $query->havingRaw('total - COALESCE(total_bayar,0) > 0');
+        }
+    }
+
+    // 🔹 Search
+    if ($request->search) {
+        $query->where(function ($q) use ($request) {
+            $q->where('invoice_number', 'LIKE', "%{$request->search}%")
+              ->orWhere('nama_pelanggan', 'LIKE', "%{$request->search}%");
+        });
+    }
+
+    // 🔹 Filter tanggal nota
+    if ($request->tanggal_awal && $request->tanggal_akhir) {
+        $query->whereBetween('tanggal_pesan', [
+            $request->tanggal_awal,
+            $request->tanggal_akhir
+        ]);
+    }
+
+    $invoices = $query->orderBy('tanggal_pesan', 'desc')->get();
+
+    // ================= HEADER SUMMARY =================
+    $totalTagihan = $invoices->sum('total');
+    $totalBayar   = $invoices->sum('total_bayar');
+    $sisaPiutang  = $totalTagihan - $totalBayar;
+
+    // 💰 MASUK PER METODE (DARI PAYMENT)
+    $masukCash = \App\Models\InvoicePayment::whereIn(
+            'invoice_id', $invoices->pluck('id')
+        )
+        ->where('metode', 'Cash')
+        ->sum('jumlah');
+
+    $masukTransfer = \App\Models\InvoicePayment::whereIn(
+            'invoice_id', $invoices->pluck('id')
+        )
+        ->whereIn('metode', ['BRI','BCA','QRIS','TRANSFER'])
+        ->sum('jumlah');
+
+    return view('bendahara.laporan_piutang', compact(
+        'invoices',
+        'totalTagihan',
+        'totalBayar',
+        'sisaPiutang',
+        'masukCash',
+        'masukTransfer'
+    ));
+}
+
+
+public function exportPiutangExcel(Request $request)
+{
+    $query = Invoice::withSum('payments as total_bayar', 'jumlah')
+        ->with('payments');
+
+    if ($request->status && $request->status !== 'all') {
+        if ($request->status === 'lunas') {
+            $query->havingRaw('total - COALESCE(total_bayar,0) <= 0');
+        } elseif ($request->status === 'belum_lunas') {
+            $query->havingRaw('total - COALESCE(total_bayar,0) > 0');
+        }
+    }
+
+    if ($request->search) {
+        $query->where('invoice_number', 'LIKE', "%{$request->search}%")
+              ->orWhere('nama_pelanggan', 'LIKE', "%{$request->search}%");
+    }
+
+    $invoices = $query->orderBy('tanggal_pesan', 'desc')->get();
+
+    return Excel::download(
+        new LaporanPiutangExport($invoices),
+        'laporan-piutang-' . now()->format('Ymd_His') . '.xlsx'
+    );
+}
+
 
 
 

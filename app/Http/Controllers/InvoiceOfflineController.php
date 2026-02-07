@@ -22,16 +22,23 @@ use Barryvdh\DomPDF\Facade\Pdf;
 class InvoiceOfflineController extends Controller
 {
     public function index()
-    {
-        return view('admin.invoice.invoice_offline', [
-            'kategoris'  => WarnaKategori::all(),
-            'warnas'     => collect([]),
-            'jenis'      => Jenis::all(),
-            'varians'    => Varian::all(),
-            'ukurans' => ProdukUkuran::where('status', 1)->get(),
-            'pelanggans' => Pelanggan::all(),
-        ]);
-    }
+{
+    $transaksis = Transaksi::where('jenis', 'offline')
+        ->with('pelanggan','details')
+        ->latest()
+        ->get();
+
+    return view('admin.invoice.invoice_offline', [
+        'transaksis' => $transaksis, // ✅ INI KUNCINYA
+        'kategoris'  => WarnaKategori::all(),
+        'warnas'     => collect([]),
+        'jenis'      => Jenis::all(),
+        'varians'    => Varian::all(),
+        'ukurans'    => ProdukUkuran::where('status', 1)->get(),
+        'pelanggans' => Pelanggan::all(),
+    ]);
+}
+
 
     // ✅ Ambil warna berdasarkan kategori
     public function getWarnaByKategori($kategori_id)
@@ -254,19 +261,24 @@ private function hitungTotal($keranjang)
 
 private function generateInvoiceOfflineNumber()
 {
-    $prefix = 'INV-OFF-';
+    $tahun  = now()->year; // contoh: 2026
+    $prefix = "INV-OFF-{$tahun}-";
 
-    $last = Transaksi::where('kode_transaksi', 'LIKE', $prefix.'%')
-        ->orderByRaw("CAST(SUBSTRING(kode_transaksi, 9) AS UNSIGNED) DESC")
+    // Ambil invoice terakhir di tahun yang sama
+    $last = Transaksi::where('jenis', 'offline')
+        ->where('kode_transaksi', 'LIKE', $prefix . '%')
+        ->orderByDesc('kode_transaksi')
         ->first();
 
     $nextNumber = 1;
 
     if ($last) {
-        $lastNumber = (int) substr($last->kode_transaksi, 8); // ambil 0001
+        // Ambil 4 digit terakhir
+        $lastNumber = (int) substr($last->kode_transaksi, -4);
         $nextNumber = $lastNumber + 1;
     }
 
     return $prefix . str_pad($nextNumber, 4, '0', STR_PAD_LEFT);
 }
+
 }

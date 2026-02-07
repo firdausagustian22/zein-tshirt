@@ -1,354 +1,404 @@
-<!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
-<head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    @vite('resources/css/app.css')
-    <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>@yield('title', 'Zein T-Shirt - Konveksi Kaos Sidoarjo')</title>
+    <!DOCTYPE html>
+    <html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
+    <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>@yield('title', 'Zein T-Shirt - Konveksi Kaos Sidoarjo')</title>
+        <meta name="csrf-token" content="{{ csrf_token() }}">
 
-    <!-- Tailwind CSS CDN -->
-    <script src="https://cdn.tailwindcss.com?plugins=forms,typography,aspect-ratio"></script>
-
-    <!-- Font & Icon -->
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
-
-    <style>
-        :root {
-            --primary: #BB3322;
-            --primary-dark: #9E2B1C;
-            --primary-light: #D94835;
-            --neutral-50: #FAFAFA;
-            --neutral-100: #F5F5F5;
-            --neutral-800: #262626;
-            --neutral-900: #171717;
-        }
+        {{-- 1. Assets (Tailwind & Font) --}}
+        @vite(['resources/css/app.css', 'resources/js/app.js'])
+        <script src="https://cdn.tailwindcss.com?plugins=forms,typography,aspect-ratio"></script>
+        <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+        <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
         
-        body {
-            font-family: 'Inter', sans-serif;
-            background-color: var(--neutral-50);
-            scroll-behavior: smooth;
-            color: #404040;
-        }
+        <link rel="shortcut icon" type="image/png/jpg" href="images/LOGO ZEIN 1.png"/>
+
         
-        .bg-primary { background-color: var(--primary) !important; }
-        .text-primary { color: var(--primary) !important; }
-        .hover\:bg-primary-dark:hover { background-color: var(--primary-dark) !important; }
-        .border-primary { border-color: var(--primary) !important; }
+        {{-- Alpine.js (Wajib untuk Mobile Menu & Slider) --}}
+        <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+        <script src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js" defer></script>
+        <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
 
-        /* Header minimalis dengan blur */
-        .nav-blur {
-            backdrop-filter: blur(20px) saturate(180%);
-            background-color: rgba(255, 255, 255, 0.95);
-            border-bottom: 1px solid rgba(187, 51, 34, 0.1);
-        }
+        {{-- 2. Custom Styles --}}
+        <style>
+            :root { --primary: #BB3322; --primary-dark: #9E2B1C; --neutral-900: #171717; }
+            body { font-family: 'Inter', sans-serif; overflow-x: hidden; }
+            
+        /* --- NAVBAR STYLES --- */
+            .main-header {
+                width: 100%;
+                transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+                z-index: 50;
+            }
 
-        header.nav-blur .nav-link {
-            color: #404040 !important;
-        }
+            /* 1. Navbar di Halaman HOME (Awal) -> Transparan di Bawah */
+            .navbar-home-initial {
+    position: absolute;
+    top: 0;
+    left: 0;
+    background: transparent;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    border-bottom: none;
+}
+            /* Sembunyikan Logo & Mobile Toggle saat di posisi awal (sesuai request) */
+            .navbar-home-initial .logo-brand, 
+            .navbar-home-initial .mobile-toggle-btn {
+                opacity: 0; 
+                pointer-events: none;
+            }
 
-        header.nav-blur .nav-link:hover,
-        header.nav-blur .nav-link.active {
-            color: var(--primary) !important;
-        }
+            /* 2. Navbar Fixed (Scrolled / Halaman Lain) -> Putih di Atas */
+            .navbar-fixed {
+        position: fixed;
+        top: 0;
+        left: 0;
+        background: rgba(255, 255, 255, 0.75); /* lebih ringan */
+        backdrop-filter: blur(12px);
+        -webkit-backdrop-filter: blur(12px);
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
+        padding: 10px 0;
+    }
 
-        header.nav-blur .mobile-toggle {
-            color: var(--primary) !important;
-        }
+            /* Munculkan kembali elemen */
+            .navbar-fixed .logo-brand, 
+            .navbar-fixed .mobile-toggle-btn {
+                opacity: 1;
+                pointer-events: auto;
+            }
 
-        /* Navigation clean style */
-        nav a {
-            position: relative;
-            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-            font-weight: 500;
-            letter-spacing: -0.01em;
-        }
+            @keyframes slideDown {
+                from { transform: translateY(-100%); }
+                to { transform: translateY(0); }
+            }
 
-        nav a.active::after {
-            content: '';
-            position: absolute;
-            bottom: -8px;
-            left: 50%;
-            transform: translateX(-50%);
-            width: 24px;
-            height: 3px;
-            background-color: currentColor;
-            border-radius: 3px;
-        }
+            /* --- MENU LINKS --- */
+            .nav-links a {
+                position: relative;
+                font-weight: 600;
+                text-transform: uppercase;
+                font-size: 13px;
+                letter-spacing: 1px;
+                transition: color 0.3s ease;
+                padding-bottom: 5px;
+            }
 
-        /* Button styles minimalis */
-        .btn-outline {
-            border: 1.5px solid currentColor;
-            color: white;
-            padding: 0.625rem 1.5rem;
-            border-radius: 50px;
-            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-            font-weight: 500;
-            font-size: 0.9375rem;
-            letter-spacing: -0.01em;
-        }
+            /* Warna Teks Menu */
+            .navbar-home-initial .nav-links a { color: #ffffff; }
+            .navbar-fixed .nav-links a { color: #171717; }
+
+            /* Hover & Active State (Garis Merah) */
+            .nav-links a:hover,
+            .nav-links a.active {
+                color: var(--primary) !important;
+            }
+            .nav-links a::after {
+                content: '';
+                position: absolute;
+                bottom: 0;
+                left: 0;
+                width: 0%;
+                height: 2px;
+                background: var(--primary);
+                transition: width 0.3s ease;
+            }
+            .nav-links a:hover::after,
+            .nav-links a.active::after {
+                width: 100%;
+            }
+
+            /* --- MOBILE MENU --- */
+            .mobile-menu-overlay {
+                position: fixed;
+                top: 0; left: 0; width: 100%; height: 100vh;
+                background: rgba(0,0,0,0.5);
+                z-index: 40;
+                opacity: 0; visibility: hidden;
+                transition: 0.3s;
+            }
+            .mobile-menu-drawer {
+                position: fixed;
+                top: 0; right: 0; width: 280px; height: 100vh;
+                background: white;
+                z-index: 50;
+                transform: translateX(100%);
+                transition: transform 0.3s ease-in-out;
+                box-shadow: -5px 0 15px rgba(0,0,0,0.1);
+                display: flex;
+                flex-direction: column;
+                padding: 2rem;
+            }
+            .mobile-menu-active .mobile-menu-overlay { opacity: 1; visibility: visible; }
+            .mobile-menu-active .mobile-menu-drawer { transform: translateX(0); }
+
+            .mobile-link {
+                font-size: 16px;
+                font-weight: 600;
+                color: #333;
+                padding: 12px 0;
+                border-bottom: 1px solid #f3f4f6;
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+            }
+            .mobile-link.active { color: var(--primary); }
+
+            nav,
+.nav-links,
+.nav-links li,
+.nav-links a {
+    background: transparent !important;
+    backdrop-filter: none !important;
+    box-shadow: none !important;
+}
+
+/* Fade-in menu */
+/* Menu selalu terlihat */
+.menu-fade {
+    opacity: 1;
+    transform: translateY(0);
+    transition: opacity 0.6s ease, transform 0.6s ease;
+}
+
+/* Efek saat scroll */
+.menu-fade.scrolled {
+    opacity: 0;
+    transform: translateY(-6px);
+}
+
+.menu-fade.show {
+    opacity: 1;
+    transform: translateY(0);
+}
+
+        </style>
+        @stack('styles')
+    </head>
         
-        .btn-outline:hover {
-            background: white;
-            color: var(--primary);
-            box-shadow: 0 4px 16px rgba(187, 51, 34, 0.15);
-            transform: translateY(-1px);
-        }
 
-        /* Fade-in effect smooth */
-        .fade-in {
-            opacity: 0;
-            transform: translateY(30px);
-            transition: opacity 0.7s cubic-bezier(0.4, 0, 0.2, 1), 
-                        transform 0.7s cubic-bezier(0.4, 0, 0.2, 1);
-            will-change: opacity, transform;
-        }
+    <body class="antialiased text-gray-700" x-data="{ mobileOpen: false }"> 
         
-        .fade-in.show {
-            opacity: 1;
-            transform: translateY(0);
-        }
+    @php
+            $isHome = request()->routeIs('home');
+            // Jika di Home, mulai dengan class 'navbar-home-initial'.
+            // Jika halaman lain, langsung 'navbar-fixed'.
+            $navClass = $isHome ? 'navbar-home-initial' : 'navbar-fixed';
+        @endphp
+            
+            {{-- HEADER --}}
+            @unless (request()->routeIs('admin.*') || request()->routeIs('bendahara.*'))
+        <header class="main-header {{ $navClass }} flex items-center justify-between px-6 md:px-12 py-4">
+                
+                    {{-- Logo sebagai tombol login --}}
+                @guest
+                    <a href="{{ route('home') }}" class="flex items-center space-x-2 group">
+                        <img src="{{ asset('images/LOGO ZEIN 1.png') }}" alt="Zein Logo" class="h-11 logo-hover">
+                        <span class="sr-only">Login</span>
+                    </a>
+                @else
+                    <a href="{{ route('dashboard') }}" class="flex items-center space-x-2 group">
+                        <img src="{{ asset('images/LOGO ZEIN 1.png') }}" alt="Zein Logo" class="h-11 logo-hover">
+                    </a>
+                @endguest
+                    
 
-        /* Mobile menu minimalis */
-        .mobile-menu {
-            background: white;
-            border-top: 1px solid rgba(187, 51, 34, 0.1);
-        }
-
-        .mobile-menu a {
-            color: #404040;
-            font-weight: 500;
-            transition: all 0.2s ease;
-        }
-
-        .mobile-menu a:hover {
-            color: var(--primary);
-            background-color: rgba(187, 51, 34, 0.05);
-        }
-
-        /* Footer minimalis */
-        footer {
-            background: linear-gradient(to bottom, var(--neutral-900), #0a0a0a);
-        }
-
-        footer a:hover {
-            color: var(--primary-light) !important;
-            transition: color 0.3s ease;
-        }
-
-        /* Social icons hover effect */
-        .social-icon {
-            width: 40px;
-            height: 40px;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            border-radius: 50%;
-            border: 1.5px solid rgba(255, 255, 255, 0.2);
-            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-        }
-
-        .social-icon:hover {
-            border-color: var(--primary);
-            background-color: rgba(187, 51, 34, 0.1);
-            transform: translateY(-2px);
-        }
-
-        /* Smooth scrollbar */
-        ::-webkit-scrollbar {
-            width: 10px;
-        }
-
-        ::-webkit-scrollbar-track {
-            background: var(--neutral-100);
-        }
-
-        ::-webkit-scrollbar-thumb {
-            background: var(--primary);
-            border-radius: 5px;
-        }
-
-        ::-webkit-scrollbar-thumb:hover {
-            background: var(--primary-dark);
-        }
-
-        /* Logo hover effect */
-        .logo-hover {
-            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-        }
-
-        .logo-hover:hover {
-            transform: scale(1.05);
-            filter: drop-shadow(0 4px 8px rgba(187, 51, 34, 0.2));
-        }
-    </style>
-
-    <!-- AlpineJS -->
-    <script src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js" defer></script>
-
-    <!-- Fade-in Animation Script -->
-    <script>
-        document.addEventListener("DOMContentLoaded", () => {
-            const fadeElements = document.querySelectorAll(".fade-in");
-            const observerOptions = {
-                threshold: 0.1,
-                root: null,
-                rootMargin: '0px 0px -50px 0px'
-            };
-            const observer = new IntersectionObserver((entries) => {
-                entries.forEach(entry => {
-                    if (entry.isIntersecting) {
-                        entry.target.classList.add("show");
-                    }
-                });
-            }, observerOptions);
-            fadeElements.forEach(el => observer.observe(el));
-        });
-    </script>
-</head>
-<body class="text-gray-700 antialiased">
-<div class="min-h-screen flex flex-col">
-
-    {{-- HEADER --}}
-    @unless (request()->routeIs('admin.*') || request()->routeIs('bendahara.*'))
-    <header x-data="{ scrolled: false, mobileMenu: false }"
-            x-init="window.addEventListener('scroll', () => scrolled = window.scrollY > 50)"
-            :class="scrolled ? 'nav-blur' : 'bg-primary text-white'"
-            class="fixed w-full top-0 z-50 transition-all duration-300">
-        <div class="container mx-auto px-6 lg:px-8 flex justify-between items-center h-20">
-
-            {{-- Logo sebagai tombol login --}}
-            @guest
-                <a href="{{ route('login') }}" class="flex items-center space-x-2 group">
-                    <img src="{{ asset('images/LOGO ZEIN 1.png') }}" alt="Zein Logo" class="h-11 logo-hover">
-                    <span class="sr-only">Login</span>
-                </a>
-            @else
-                <a href="{{ route('dashboard') }}" class="flex items-center space-x-2 group">
-                    <img src="{{ asset('images/LOGO ZEIN 1.png') }}" alt="Zein Logo" class="h-11 logo-hover">
-                </a>
-            @endguest
-
-            {{-- Desktop Nav --}}
-            <nav class="hidden md:flex items-center space-x-10 text-sm">
-                <a href="{{ route('home') }}" class="nav-link {{ request()->routeIs('home') ? 'active' : '' }} relative">Beranda</a>
-                <a href="{{ route('about') }}" class="nav-link {{ request()->routeIs('about') ? 'active' : '' }} relative">Tentang Kami</a>
-                <a href="{{ route('catalog.index') }}" class="nav-link {{ request()->routeIs('catalog.*') ? 'active' : '' }} relative">Katalog</a>
-                <a href="{{ route('contact') }}" class="nav-link {{ request()->routeIs('contact') ? 'active' : '' }} relative">Kontak</a>
+                    {{-- 2. DESKTOP MENU (Tengah/Kanan) --}}
+            <nav class="hidden md:block menu-fade">
+                <ul class="nav-links flex gap-8">
+                    <li><a href="{{ route('home') }}" class="{{ request()->routeIs('home') ? 'active' : '' }}">Beranda</a></li>
+                    <li><a href="{{ route('about') }}" class="{{ request()->routeIs('about') ? 'active' : '' }}">Tentang</a></li>
+                    <li><a href="{{ route('catalog.index') }}" class="{{ request()->routeIs('catalog.*') ? 'active' : '' }}">Katalog</a></li>
+                    <li><a href="{{ route('testimonials') }}" class="{{ request()->routeIs('testimonials') ? 'active' : '' }}">Testimoni</a></li>
+                    <li><a href="{{ route('contact') }}" class="{{ request()->routeIs('contact') ? 'active' : '' }}">Kontak</a></li>
+                </ul>
             </nav>
 
-            {{-- Mobile Button --}}
-            <button class="md:hidden mobile-toggle" @click="mobileMenu = !mobileMenu">
-                <i :class="mobileMenu ? 'fa fa-times' : 'fa fa-bars'" class="text-xl"></i>
+            {{-- 3. MOBILE MENU TOGGLE (Kanan) --}}
+            <button @click="mobileOpen = true" class="mobile-toggle-btn md:hidden text-2xl text-gray-800 transition-opacity duration-300">
+                <i class="fas fa-bars"></i>
             </button>
-        </div>
 
-        {{-- Mobile Menu --}}
-        <div x-show="mobileMenu" 
-             x-transition:enter="transition ease-out duration-200"
-             x-transition:enter-start="opacity-0 transform -translate-y-2"
-             x-transition:enter-end="opacity-100 transform translate-y-0"
-             x-transition:leave="transition ease-in duration-150"
-             x-transition:leave-start="opacity-100 transform translate-y-0"
-             x-transition:leave-end="opacity-0 transform -translate-y-2"
-             class="md:hidden mobile-menu">
-            <div class="container mx-auto px-6 py-4 space-y-1">
-                <a href="{{ route('home') }}" class="block py-3 px-4 rounded-lg">Beranda</a>
-                <a href="{{ route('about') }}" class="block py-3 px-4 rounded-lg">Tentang Kami</a>
-                <a href="{{ route('catalog.index') }}" class="block py-3 px-4 rounded-lg">Katalog</a>
-                <a href="{{ route('contact') }}" class="block py-3 px-4 rounded-lg">Kontak</a>
+        </header>
 
-                <div class="border-t border-gray-200 mt-4 pt-4">
-                    @guest
-                        <a href="{{ route('login') }}" class="flex items-center py-3 px-4 rounded-lg">
-                            <i class="fa fa-sign-in-alt mr-3 text-primary"></i>Login
-                        </a>
-                    @else
-                        <a href="{{ route('dashboard') }}" class="flex items-center py-3 px-4 rounded-lg">
-                            <i class="fa fa-user-circle mr-3 text-primary"></i>Dashboard
-                        </a>
-                        <form action="{{ route('logout') }}" method="POST">@csrf
-                            <button class="w-full flex items-center py-3 px-4 rounded-lg text-left">
-                                <i class="fa fa-sign-out-alt mr-3 text-primary"></i>Logout
-                            </button>
-                        </form>
-                    @endguest
+        {{-- MOBILE MENU DRAWER (Offcanvas) --}}
+        <div :class="mobileOpen ? 'mobile-menu-active' : ''">
+            <div class="mobile-menu-overlay" @click="mobileOpen = false"></div>
+            <div class="mobile-menu-drawer">
+                <div class="flex justify-between items-center mb-8">
+                    <img src="{{ asset('images/LOGO ZEIN 1.png') }}" alt="Logo" class="h-8">
+                    <button @click="mobileOpen = false" class="text-2xl text-gray-500"><i class="fas fa-times"></i></button>
                 </div>
+                <nav class="flex flex-col">
+                    <a href="{{ route('home') }}" class="mobile-link {{ request()->routeIs('home') ? 'active' : '' }}">
+                        Beranda <i class="fas fa-chevron-right text-xs"></i>
+                    </a>
+                    <a href="{{ route('about') }}" class="mobile-link {{ request()->routeIs('about') ? 'active' : '' }}">
+                        Tentang <i class="fas fa-chevron-right text-xs"></i>
+                    </a>
+                    <a href="{{ route('catalog.index') }}" class="mobile-link {{ request()->routeIs('catalog.*') ? 'active' : '' }}">
+                        Katalog <i class="fas fa-chevron-right text-xs"></i>
+                    </a>
+                    <a href="{{ route('testimonials') }}" class="mobile-link {{ request()->routeIs('testimonials') ? 'active' : '' }}">
+                        Testimoni <i class="fas fa-chevron-right text-xs"></i>
+                    </a>
+                    <a href="{{ route('contact') }}" class="mobile-link {{ request()->routeIs('contact') ? 'active' : '' }}">
+                        Kontak <i class="fas fa-chevron-right text-xs"></i>
+                    </a>
+                </nav>
             </div>
         </div>
-    </header>
-    @endunless
+        @endunless
 
-    {{-- MAIN CONTENT --}}
-    <main class="flex-grow pt-24 pb-16">
-        <div class="container mx-auto px-6 lg:px-8">
-            <section class="fade-in">
-                @yield('content')
-            </section>
-        </div>
-    </main>
+        {{-- MAIN CONTENT --}}
+        <div class="flex flex-col min-h-screen">
+            @yield('hero')
 
-    {{-- FOOTER --}}
-    @unless (request()->routeIs('admin.*') || request()->routeIs('bendahara.*'))
-    <footer class="text-gray-300 mt-20 py-16">
-        <div class="container mx-auto px-6 lg:px-8">
-            <div class="grid grid-cols-1 md:grid-cols-4 gap-12 fade-in">
-                <div>
-                    <img src="{{ asset('images/LOGO ZEIN 1.png') }}" class="h-11 mb-4 opacity-90">
-                    <p class="text-sm text-gray-400 leading-relaxed mb-5">
-                        Konveksi kaos custom terpercaya di Sidoarjo. Desain bebas, hasil maksimal.
-                    </p>
-                    <div class="flex space-x-3">
-                        <a href="https://www.instagram.com/zeintshirt_sda" class="social-icon" aria-label="Instagram">
-                            <i class="fab fa-instagram"></i>
-                        </a>
-                        <a href="https://www.tiktok.com/@zeintshirt_sda" class="social-icon" aria-label="TikTok">
-                            <i class="fab fa-tiktok"></i>
-                        </a>
+            {{-- Padding top otomatis jika bukan Home (karena navbar fixed) --}}
+            <main class="flex-grow {{ $isHome ? '' : 'pt-24' }}">
+                @if(View::hasSection('hero'))
+                    <div class="container mx-auto px-6 lg:px-8 pb-16">
+                        @yield('content')
+                    </div>
+                @else
+                    <div class="container mx-auto px-6 lg:px-8">
+                        @yield('content')
+                    </div>
+                @endif
+            </main>
+
+            {{-- FOOTER (LENGKAP) --}}
+            @unless (request()->routeIs('admin.*'))
+            <footer class="bg-[#111] text-gray-400 py-16 border-t border-gray-800">
+                <div class="container mx-auto px-6 lg:px-8">
+                    <div class="grid grid-cols-1 md:grid-cols-4 gap-12 mb-12">
+                        {{-- Kolom 1: Brand --}}
+                        <div>
+                            <img src="{{ asset('images/LOGO ZEIN 1.png') }}" class="h-12 mb-6 opacity-80 brightness-0 invert" alt="Zein Logo">
+                            <p class="text-sm leading-relaxed mb-6">
+                                Konveksi kaos custom terpercaya di Sidoarjo. Kualitas distro, harga kompetitif, dan pelayanan ramah.
+                            </p>
+                            <div class="flex space-x-4">
+                                <a href="#" class="text-white hover:text-primary"><i class="fab fa-instagram text-xl"></i></a>
+                                <a href="#" class="text-white hover:text-primary"><i class="fab fa-tiktok text-xl"></i></a>
+                                <a href="#" class="text-white hover:text-primary"><i class="fab fa-whatsapp text-xl"></i></a>
+                            </div>
+                        </div>
+
+                        {{-- Kolom 2: Navigasi --}}
+                        <div>
+                            <h4 class="text-white font-bold mb-6 text-xs uppercase tracking-widest">Menu</h4>
+                            <ul class="space-y-3 text-sm">
+                                <li><a href="{{ route('home') }}" class="hover:text-primary transition-colors">Beranda</a></li>
+                                <li><a href="{{ route('about') }}" class="hover:text-primary transition-colors">Tentang Kami</a></li>
+                                <li><a href="{{ route('catalog.index') }}" class="hover:text-primary transition-colors">Katalog</a></li>
+                                <li><a href="{{ route('contact') }}" class="hover:text-primary transition-colors">Kontak</a></li>
+                            </ul>
+                        </div>
+
+                        {{-- Kolom 3: Layanan --}}
+                        <div>
+                            <h4 class="text-white font-bold mb-6 text-xs uppercase tracking-widest">Produk</h4>
+                            <ul class="space-y-3 text-sm">
+                                <li><a href="#" class="hover:text-primary transition-colors">Kaos Combed 30s</a></li>
+                                <li><a href="#" class="hover:text-primary transition-colors">Kaos Polo</a></li>
+                                <li><a href="#" class="hover:text-primary transition-colors">Sablon DTF</a></li>
+                                <li><a href="#" class="hover:text-primary transition-colors">Seragam Komunitas</a></li>
+                            </ul>
+                        </div>
+
+                        {{-- Kolom 4: Legal / Info --}}
+                        <div>
+                            <h4 class="text-white font-bold mb-6 text-xs uppercase tracking-widest">Workshop</h4>
+                            <p class="text-sm leading-relaxed mb-4">
+                                Jl. Ngampelsari RT.06/RW.02, Candi, Sidoarjo, Jawa Timur 61271
+                            </p>
+                            <ul class="space-y-3 text-sm">
+                                <li><a href="#" class="hover:text-primary transition-colors">Syarat & Ketentuan</a></li>
+                                <li><a href="#" class="hover:text-primary transition-colors">Kebijakan Privasi</a></li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    {{-- Copyright --}}
+                    <div class="text-center border-t border-gray-800 pt-8 text-xs text-gray-500 tracking-wider">
+                        <p>&copy; {{ date('Y') }} ZEIN T-SHIRT. DESIGNED WITH <i class="fa fa-heart text-primary"></i> IN SIDOARJO.</p>
                     </div>
                 </div>
-                
-                <div>
-                    <h4 class="text-white font-semibold mb-4 text-sm uppercase tracking-wide">Navigasi</h4>
-                    <ul class="space-y-3 text-sm">
-                        <li><a href="{{ route('home') }}" class="hover:text-white transition-colors">Beranda</a></li>
-                        <li><a href="{{ route('about') }}" class="hover:text-white transition-colors">Tentang Kami</a></li>
-                        <li><a href="{{ route('catalog.index') }}" class="hover:text-white transition-colors">Katalog</a></li>
-                        <li><a href="{{ route('contact') }}" class="hover:text-white transition-colors">Kontak</a></li>
-                    </ul>
-                </div>
-                
-                <div>
-                    <h4 class="text-white font-semibold mb-4 text-sm uppercase tracking-wide">Layanan</h4>
-                    <ul class="space-y-3 text-sm">
-                        <li><a href="#" class="hover:text-white transition-colors">Kaos Combed 30s</a></li>
-                        <li><a href="#" class="hover:text-white transition-colors">Kaos Polo</a></li>
-                        <li><a href="#" class="hover:text-white transition-colors">Sablon DTF</a></li>
-                    </ul>
-                </div>
-                
-                <div>
-                    <h4 class="text-white font-semibold mb-4 text-sm uppercase tracking-wide">Hubungi Kami</h4>
-                    <ul class="space-y-3 text-sm">
-                        <li class="flex items-start">
-                            <i class="fa fa-map-marker-alt mr-3 text-primary mt-1"></i>
-                            <span class="text-gray-400">Ngampelsari, Candi, Sidoarjo</span>
-                        </li>
-                        <li class="flex items-center">
-                            <i class="fab fa-whatsapp mr-3 text-primary"></i>
-                            <a href="https://wa.me/6289523363610" class="hover:text-white transition-colors">0895-2336-3610</a>
-                        </li>
-                    </ul>
-                </div>
-            </div>
-            
-            <div class="text-center border-t border-gray-800 mt-12 pt-8 text-sm text-gray-500">
-                <p>&copy; {{ date('Y') }} Zein T-Shirt. Dibuat dengan <i class="fa fa-heart text-primary"></i> di Sidoarjo.</p>
-            </div>
+            </footer>
+            @endunless
         </div>
-    </footer>
-    @endunless
-</div>
-</body>
-</html>
+
+    
+    <script>
+        document.addEventListener("DOMContentLoaded", function() {
+            /* ===============================
+       FADE-IN MENU SAAT SCROLL
+    =============================== */
+    const menu = document.querySelector('.menu-fade');
+
+    function handleMenuFade() {
+        if (!menu) return;
+
+        if (window.scrollY > 20) {
+            menu.classList.add('show');
+            menu.classList.remove('scrolled');
+        } else {
+            menu.classList.remove('show');
+            menu.classList.remove('scrolled');
+        }
+    }
+
+    window.addEventListener('scroll', handleMenuFade);
+    handleMenuFade();
+
+            const header = document.querySelector('.main-header');
+            
+            // Cek apakah ini halaman Home (agar logika scroll hanya jalan di Home)
+            // Kita gunakan class navbar-home-initial sebagai penanda
+            const isHomePage = header.classList.contains('navbar-home-initial');
+
+            if (isHomePage) {
+                // Titik trigger: Saat scroll melewati tinggi layar dikurangi 100px
+                const triggerPoint = window.innerHeight - 100; 
+
+                function handleScroll() {
+                    if (window.scrollY > triggerPoint) {
+                        // Mode Scrolled (Fixed di Atas, Putih)
+                        header.classList.remove('navbar-home-initial');
+                        header.classList.add('navbar-fixed');
+                    } else {
+                        // Mode Awal (Absolute di Bawah, Transparan)
+                        header.classList.add('navbar-home-initial');
+                        header.classList.remove('navbar-fixed');
+                    }
+                }
+
+                window.addEventListener('scroll', handleScroll);
+                // Panggil sekali saat load
+                handleScroll();
+            }
+
+            // --- BAGIAN INI JANGAN DIUBAH (GSAP Animations Lama Anda) ---
+            if (typeof gsap !== 'undefined') {
+                gsap.from('.logo-anim-target', { 
+                    opacity: 0, 
+                    x: -50, 
+                    duration: 1, 
+                    ease: 'power3.out', 
+                    delay: 0.5 
+                });
+                
+                gsap.from('.nav-links li', { 
+                    opacity: 0, 
+                    y: 20, 
+                    duration: 0.8, 
+                    stagger: 0.1, 
+                    ease: 'power3.out', 
+                    delay: 0.7 
+                });
+            }
+        });
+    </script>
+    </body>
+    </html>

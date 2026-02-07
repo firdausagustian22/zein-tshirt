@@ -12,7 +12,7 @@
     
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" />
-
+    <link rel="shortcut icon" type="image/png/jpg" href="images/LOGO ZEIN 1.png"/>
     <style>
         :root {
             --primary-color: #BB3322;
@@ -42,7 +42,10 @@
             background-color: var(--card-bg); border-right: 1px solid #E5E7EB;
             box-shadow: var(--shadow-soft); color: var(--text-light); padding: 1.5rem 1rem;
         }
-        .sidebar.closed { transform: translateX(calc(-1 * var(--sidebar-width))); }
+        .sidebar.closed {
+        width: 4.5rem;              /* sidebar kecil */
+        }
+
 
         .sidebar .logo-text {
             color: var(--primary-color); font-weight: 800; font-size: 1.5rem;
@@ -82,42 +85,137 @@
         .main-content-wrapper main { 
             padding-top: calc(var(--header-height) + 1.5rem); width: 100%;
         }
+
+        /* ===== RATAKAN & CENTER ICON SIDEBAR ===== */
+.sidebar a i {
+    width: 20px;          /* kunci lebar icon */
+    text-align: center;   /* center icon */
+    flex-shrink: 0;
+}
+
+/* Submenu: geser teks, bukan icon */
+.submenu a {
+    padding-left: 1rem;  /* ganti dari 2.5rem */
+}
+
+.submenu a i {
+    margin-left: 0;
+}
+
+/* ================================
+   SIDEBAR CLOSED (ICON ONLY)
+================================ */
+
+/* Link jadi center */
+.sidebar.closed a {
+    justify-content: center;
+    padding: 0.75rem 0;
+}
+
+/* Sembunyikan teks menu (biarkan icon) */
+.sidebar.closed a {
+    font-size: 0;
+}
+
+/* Icon tetap tampil & center */
+.sidebar.closed a i {
+    font-size: 1.25rem;
+    margin: 0;
+    width: 24px;
+}
+
+/* Sembunyikan logo */
+.sidebar.closed img {
+    display: none;
+}
+
+/* Logout button jadi icon only */
+.sidebar.closed button {
+    font-size: 0;
+    padding: 0.75rem 0;
+}
+
+.sidebar.closed button i {
+    font-size: 1.25rem;
+}
+
+/* Header & konten menyesuaikan */
+.admin-header.sidebar-closed {
+    left: 4.5rem !important;
+}
+
+.main-content-wrapper.sidebar-closed {
+    padding-left: 4.5rem !important;
+}
+
     </style>
 </head>
 
 <body class="layout-container" x-data="{ sidebarOpen: true }">
 
-    <aside class="sidebar" :class="{ 'closed': !sidebarOpen }">
-        <div>
-            <div class="logo-text">ZEIN LOGO</div>
+    <aside class="sidebar flex flex-col justify-between" 
+       :class="{ 'closed': !sidebarOpen }">
 
-            <nav class="space-y-1">
-                <a href="{{ route('bendahara.dashboard') }}" 
-                   class="{{ request()->routeIs('bendahara.dashboard') ? 'active' : '' }}">
-                    <i class="fas fa-tachometer-alt mr-3"></i> Dashboard
-                </a>
-
-                
-
-                <div class="submenu space-y-1 ml-2">
-                    <a href="{{ route('bendahara.harian') }}">Harian</a>
-                    <a href="{{ route('bendahara.bulanan') }}">Bulanan</a>
-                    <a href="#">Tahunan</a>
-                    <a href="#">Piutang</a>
-                </div>
-            </nav>
+    <!-- ===== BAGIAN ATAS (LOGO + MENU) ===== -->
+    <div>
+        <!-- LOGO GAMBAR -->
+        <div class="flex justify-center items-center py-6">
+            <img src="{{ asset('images/LOGO ZEIN 1.png') }}"
+                 alt="Zein Logo"
+                 class="h-12 w-auto object-contain">
         </div>
 
-        <div class="mt-6 px-4">
-            <form method="POST" action="{{ route('logout') }}">
-                @csrf
-                <button type="submit"
-                    class="w-full bg-primary text-white py-2 px-4 rounded-md hover:bg-primary-dark">
-                    <i class="fas fa-sign-out-alt mr-2"></i> Logout
-                </button>
-            </form>
-        </div>
-    </aside>
+        <nav class="space-y-1">
+
+    <!-- DASHBOARD -->
+    <a href="{{ route('bendahara.dashboard') }}" 
+       class="{{ request()->routeIs('bendahara.dashboard') ? 'active' : '' }}">
+        <i class="fas fa-tachometer-alt mr-3"></i> Dashboard
+    </a>
+
+    <!-- HARIAN -->
+    <a href="{{ route('bendahara.harian') }}"
+       class="{{ request()->routeIs('bendahara.harian') ? 'active' : '' }}">
+        <i class="fas fa-calendar-day mr-3"></i> Harian
+    </a>
+
+    <!-- BULANAN -->
+    <a href="{{ route('bendahara.bulanan') }}"
+       class="{{ request()->routeIs('bendahara.bulanan') ? 'active' : '' }}">
+        <i class="fas fa-calendar-alt mr-3"></i> Bulanan
+    </a>
+
+    <!-- TAHUNAN -->
+    <a href="{{ route('bendahara.laporan.tahunan') }}"
+       class="{{ request()->routeIs('bendahara.laporan.tahunan') ? 'active' : '' }}">
+        <i class="fas fa-calendar mr-3"></i> Tahunan
+    </a>
+
+    <!-- PIUTANG -->
+    <a href="{{ route('bendahara.piutang') }}"
+       class="{{ request()->routeIs('bendahara.piutang') ? 'active' : '' }}">
+        <i class="fas fa-hand-holding-usd mr-3"></i> Piutang
+    </a>
+
+</nav>
+
+
+
+    </div>
+
+    <!-- ===== BAGIAN BAWAH (LOGOUT) ===== -->
+    <div class="px-4 pb-6">
+        <form method="POST" action="{{ route('logout') }}">
+            @csrf
+            <button type="submit"
+                class="w-full bg-primary text-white py-2 px-4 rounded-md hover:bg-primary-dark">
+                <i class="fas fa-sign-out-alt mr-2"></i> Logout
+            </button>
+        </form>
+    </div>
+
+</aside>
+
 
     <div class="main-content-wrapper" :class="{ 'sidebar-closed': !sidebarOpen }">
         
@@ -141,6 +239,7 @@
         </main>
 
     </div>
+@stack('scripts')
 
 </body>
 </html>

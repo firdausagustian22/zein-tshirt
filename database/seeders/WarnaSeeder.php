@@ -10,6 +10,26 @@ class WarnaSeeder extends Seeder
 {
     public function run(): void
     {
+    $kategoriUmum = WarnaKategori::firstOrCreate(['nama_kategori' => 'General / Pricing']);
+        
+        $warnaWajib = [
+    'Putih' => '#FFFFFF',
+    'Misty' => '#808080',
+    'Color' => '#FF0000', // custom / representasi
+    'None'  => null,      // ⬅️ TIDAK BERWARNA
+];
+
+foreach ($warnaWajib as $nama => $hex) {
+    Warna::updateOrCreate(
+        ['nama_warna' => $nama],
+        [
+            'kategori_id' => $kategoriUmum->id,
+            'kode_hex'    => $hex,   // null untuk None
+            'status'      => 1
+        ]
+    );
+}
+    {
         // Daftar kategori dan warna dengan kode hex realistis
         $data = [
             'Biru' => [
@@ -103,14 +123,18 @@ class WarnaSeeder extends Seeder
             $kategoriModel = WarnaKategori::firstOrCreate(['nama_kategori' => $kategori]);
 
             foreach ($warnaList as $namaWarna => $kodeHex) {
+                if (!in_array($nama, ['Putih', 'Misty'])) {
                 Warna::updateOrCreate(
                     ['nama_warna' => $namaWarna],
                     [
                         'kategori_id' => $kategoriModel->id,
                         'kode_hex' => $kodeHex,
+                        'status' => 1
                     ]
                 );
             }
         }
     }
+}
+}
 }

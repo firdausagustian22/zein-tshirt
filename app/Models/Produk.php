@@ -9,7 +9,7 @@ class Produk extends Model
 {
     use HasFactory;
 
-    protected $fillable = ['jenis_id', 'varian_id', 'warna_id'];
+    protected $fillable = ['tipe', 'jenis_id', 'varian_id', 'warna_id', 'name', 'image', 'description',  'is_active'];
 
     public function jenis()
     {
@@ -30,4 +30,9 @@ class Produk extends Model
     {
         return $this->hasMany(HargaProduk::class, 'produk_id');
     }
+
+    public function images()
+    {
+        return $this->hasMany(ProdukImage::class, 'produk_id');
+}
 }

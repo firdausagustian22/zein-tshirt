@@ -271,23 +271,41 @@
                     </div>
 
                     {{-- Keterangan --}}
-                    <div>
-                        <p class="font-semibold">{{ $trx['keterangan'] }}</p>
-                        @if ($trx['badge'] === 'saldo_awal')
-                        <span class="text-xs bg-gray-200 text-gray-700 px-2 py-1 rounded">
-                        Saldo Awal
-                        </span>
-                        @endif
-                        @if ($trx['badge'] === 'offline')
-                            <span class="text-xs bg-blue-100 text-blue-600 px-2 py-1 rounded">Offline</span>
-                        @elseif ($trx['badge'] === 'dp')
-                            <span class="text-xs bg-yellow-100 text-yellow-600 px-2 py-1 rounded">DP Online</span>
-                        @elseif ($trx['badge'] === 'lunas')
-                            <span class="text-xs bg-green-100 text-green-700 px-2 py-1 rounded">Lunas Online</span>
-                        @elseif ($trx['badge'] === 'operasional')
-                            <span class="text-xs bg-red-100 text-red-600 px-2 py-1 rounded">Operasional</span>
-                        @endif
-                    </div>
+@php
+    $badges = [
+        'saldo_awal' => [
+            'label' => 'Saldo Awal',
+            'class' => 'bg-gray-200 text-gray-700'
+        ],
+        'offline' => [
+            'label' => 'Offline',
+            'class' => 'bg-blue-100 text-blue-600'
+        ],
+        'dp' => [
+            'label' => 'DP',
+            'class' => 'bg-yellow-100 text-yellow-600'
+        ],
+        'lunas' => [
+            'label' => 'Pelunasan',
+            'class' => 'bg-green-100 text-green-700'
+        ],
+        'operasional' => [
+            'label' => 'Operasional',
+            'class' => 'bg-red-100 text-red-600'
+        ],
+    ];
+@endphp
+
+<div>
+    <p class="font-semibold">{{ $trx['keterangan'] }}</p>
+
+    @if(isset($badges[$trx['badge']]))
+        <span class="text-xs px-2 py-1 rounded {{ $badges[$trx['badge']]['class'] }}">
+            {{ $badges[$trx['badge']]['label'] }}
+        </span>
+    @endif
+</div>
+
 
                     {{-- Metode --}}
                     <div>{{ $trx['metode'] }}</div>

@@ -6,14 +6,18 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
 
     <title>@yield('title', 'Admin Dashboard') - SIM Zein T-Shirt</title>
+
+    <link rel="shortcut icon" type="image/png/jpg" href="images/LOGO ZEIN 1.png"/>
     
     <!-- Tailwind CSS CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Alpine.js untuk Toggle Sidebar dan Dropdown -->
     <script src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js" defer></script>
-    
+
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" />
+    
+    @stack('styles')
 
     <style>
     :root {
@@ -124,6 +128,20 @@
     .main-content-wrapper main {
         padding-top: calc(var(--header-height) + 1.5rem);
     }
+
+    .shadow-soft {
+    box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+}
+
+.custom-table th {
+    font-size: 0.75rem;
+    letter-spacing: 0.05em;
+    font-weight: 600;
+}
+
+.custom-table td {
+    border-bottom: 1px solid #F3F4F6;
+}
 </style>
 
 </head>
@@ -229,10 +247,62 @@
 
 
             <!-- Manajemen Konten -->
-            <a href="#" class="flex items-center px-4 py-3 text-sm font-medium">
-                <i class="fas fa-edit mr-3 fa-fw"></i>
-                <span class="menu-text">Manajemen Konten</span>
-            </a>
+            <div x-data="{ open: {{ request()->is('admin/content*') ? 'true' : 'false' }} }">
+                <button @click="open = !open" 
+                        class="w-full flex items-center justify-between px-4 py-3 text-sm font-medium transition-colors duration-150 
+                        {{ request()->is('admin/content*') ? 'text-gray-800 bg-gray-100' : 'text-gray-600 hover:text-gray-800 hover:bg-gray-50' }}">
+                    <span class="inline-flex items-center">
+                        <i class="fas fa-newspaper mr-3 fa-fw"></i>
+                        <span class="menu-text">Manajemen Konten</span>
+                    </span>
+                    <i class="fas transition-transform duration-200" :class="{ 'fa-chevron-down': !open, 'fa-chevron-up': open }"></i>
+                </button>
+
+                <div x-show="open" x-cloak class="space-y-1 bg-gray-50 pt-1 pb-2">
+                    
+                    {{-- 1. Beranda (Slides) --}}
+                 {{-- 1. Beranda (Slides) --}}
+<a href="{{ route('admin.content.slides') }}" 
+   class="flex items-center pl-11 py-2 text-sm text-gray-600 hover:text-primary-color hover:bg-gray-100 {{ request()->routeIs('admin.content.slides') ? 'text-primary-color font-bold' : '' }}">
+    Beranda (Slides)
+</a>
+
+                    {{-- stats counter --}}
+
+                <a href="{{ route('admin.content.stats') }}" 
+                class="flex items-center px-4 py-2 mt-2 text-gray-600 transition-colors duration-200 transform rounded-md hover:bg-gray-200 hover:text-gray-700 {{ request()->routeIs('admin.content.stats') ? 'bg-gray-200 text-gray-700 font-bold' : '' }}">
+                        Statistik / Counter
+                    </a>
+
+                    {{-- 2. Tentang Kami --}}
+                    <a href="{{ route('admin.content.about') }}"
+                       class="flex items-center pl-11 py-2 text-sm text-gray-600 hover:text-primary-color hover:bg-gray-100
+                       {{ request()->routeIs('admin.content.about') ? 'text-primary-color font-bold' : '' }}">
+                        Tentang Kami
+                    </a>
+
+                    {{-- 3. Katalog (Preview) --}}
+                    <a href="{{ route('admin.content.catalog') }}"
+                       class="flex items-center pl-11 py-2 text-sm text-gray-600 hover:text-primary-color hover:bg-gray-100
+                       {{ request()->routeIs('admin.content.catalog') ? 'text-primary-color font-bold' : '' }}">
+                        Katalog (Preview)
+                    </a>
+
+                    {{-- 4. Testimoni --}}
+                    <a href="{{ route('admin.content.testimonials') }}"
+                       class="flex items-center pl-11 py-2 text-sm text-gray-600 hover:text-primary-color hover:bg-gray-100
+                       {{ request()->routeIs('admin.content.testimonials') ? 'text-primary-color font-bold' : '' }}">
+                        Testimoni
+                    </a>
+
+                    {{-- 5. Kontak --}}
+                    <a href="{{ route('admin.content.contact') }}"
+                       class="flex items-center pl-11 py-2 text-sm text-gray-600 hover:text-primary-color hover:bg-gray-100
+                       {{ request()->routeIs('admin.content.contact') ? 'text-primary-color font-bold' : '' }}">
+                        Kontak
+                    </a>
+                </div>
+            </div>
 
             <!-- Manage User -->
             <a href="{{ route('admin.user.index') }}"
@@ -288,5 +358,6 @@
             @yield('content')
         </main>
     </div>
+    @stack('scripts')
 </body>
 </html>

@@ -4,17 +4,17 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Invoice;
+use App\Models\InvoicePayment;
 use App\Models\Transaksi;
 use App\Models\StokKain;
 use App\Models\Pelanggan;
 use Carbon\Carbon;
-use Illuminate\Support\Facades\DB;
 
 class DashboardController extends Controller
 {
     public function index()
     {
-        $today = Carbon::today();
+        $today = Carbon::today()->toDateString();
 
         // ==================== PESANAN ====================
         $pesananAktif = Invoice::whereIn('status_produksi', ['Belum Proses', 'Proses'])
@@ -26,45 +26,46 @@ class DashboardController extends Controller
             ->get();
 
         // ==================== PENDAPATAN HARI INI ====================
+        // 🔥 HANYA HITUNG UANG MASUK (CASHFLOW)
 
-        // 1️⃣ DP yang dibayar hari ini (invoice online)
-        $dpHariIni = Invoice::whereDate('created_at', $today)
-            ->where('dp', '>', 0)
-            ->sum('dp');
+        $totalDPHariIni = InvoicePayment::whereDate('tanggal_bayar', $today)
+        ->where('tipe', 'DP')
+        ->sum('jumlah');
 
-        // 2️⃣ Pelunasan hari ini (hanya sisa bayar)
-        $pelunasanHariIni = Invoice::whereDate('tanggal_lunas', $today)
-            ->where('status_pembayaran', 'Lunas')
-            ->where('dp', '>', 0)
-            ->sum(DB::raw('total - dp'));
+        $pelunasanHariIni = InvoicePayment::whereDate('tanggal_bayar', $today)
+        ->where('tipe', 'PELUNASAN')
+        ->sum('jumlah');
 
-        // 3️⃣ Invoice langsung lunas TANPA DP
-        $lunasLangsungHariIni = Invoice::whereDate('created_at', $today)
-            ->where('status_pembayaran', 'Lunas')
-            ->where('dp', 0)
-            ->sum('total');
+        // 1️⃣ PEMBAYARAN INVOICE ONLINE (DP + PELUNASAN)
+        $pendapatanInvoiceHariIni = InvoicePayment::whereDate('tanggal_bayar', $today)
+            ->sum('jumlah');
 
-        // 4️⃣ Transaksi offline
+        // 2️⃣ TRANSAKSI OFFLINE
         $pendapatanTransaksi = Transaksi::whereDate('created_at', $today)
             ->sum('total');
 
-        // TOTAL PENDAPATAN HARI INI
-        $pendapatanHariIni =
-            $dpHariIni +
-            $pelunasanHariIni +
-            $lunasLangsungHariIni +
-            $pendapatanTransaksi;
+        // ✅ TOTAL PENDAPATAN HARI INI
+        $pendapatanHariIni = $pendapatanInvoiceHariIni + $pendapatanTransaksi;
 
         // ==================== TOTAL PIUTANG ====================
-        // Piutang = total - dp dari invoice yang masih DP
-        $totalPiutang = Invoice::where('status_pembayaran', 'DP')
-            ->sum(DB::raw('total - dp'));
+        // 🔥 PIUTANG = SISA TAGIHAN (BUKAN TOTAL INVOICE)
+
+        $totalPiutang = Invoice::withSum('payments', 'jumlah')
+            ->whereIn('status_pembayaran', ['DP', 'Belum Bayar'])
+            ->get()
+            ->sum(function ($invoice) {
+                $totalBayar = $invoice->payments_sum_jumlah ?? 0;
+                $sisa = $invoice->total - $totalBayar;
+                return $sisa > 0 ? $sisa : 0;
+            });
 
         // ==================== DATA TAMBAHAN ====================
         $totalPelanggan = Pelanggan::count();
         $stok_kain = StokKain::all();
 
         // ==================== GRAFIK 7 HARI ====================
+        // 🔥 GRAFIK JUGA CASHFLOW, BUKAN INVOICE
+
         $hariMap = [
             'Monday'    => 'Sen',
             'Tuesday'   => 'Sel',
@@ -81,24 +82,13 @@ class DashboardController extends Controller
         for ($i = 6; $i >= 0; $i--) {
             $tanggal = now()->subDays($i)->toDateString();
 
-            $dp = Invoice::whereDate('created_at', $tanggal)
-                ->where('dp', '>', 0)
-                ->sum('dp');
-
-            $pelunasan = Invoice::whereDate('tanggal_lunas', $tanggal)
-                ->where('status_pembayaran', 'Lunas')
-                ->where('dp', '>', 0)
-                ->sum(DB::raw('total - dp'));
-
-            $lunasLangsung = Invoice::whereDate('created_at', $tanggal)
-                ->where('status_pembayaran', 'Lunas')
-                ->where('dp', 0)
-                ->sum('total');
+            $invoicePayment = InvoicePayment::whereDate('tanggal_bayar', $tanggal)
+                ->sum('jumlah');
 
             $transaksi = Transaksi::whereDate('created_at', $tanggal)
                 ->sum('total');
 
-            $pendapatanHarian = $dp + $pelunasan + $lunasLangsung + $transaksi;
+            $pendapatanHarian = $invoicePayment + $transaksi;
 
             $hariInggris = Carbon::parse($tanggal)->format('l');
             $chartLabels[] = $hariMap[$hariInggris];
@@ -109,8 +99,9 @@ class DashboardController extends Controller
             'stok_kain',
             'pesananAktif',
             'pesananTerbaru',
-            'dpHariIni',
+            'totalDPHariIni',
             'pelunasanHariIni',
+            'pendapatanInvoiceHariIni',
             'pendapatanTransaksi',
             'pendapatanHariIni',
             'totalPiutang',

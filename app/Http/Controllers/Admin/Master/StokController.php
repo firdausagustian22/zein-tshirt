@@ -12,16 +12,32 @@ use Illuminate\Http\Request;
 
 class StokController extends Controller
 {
-    public function index()
-    {
-        $stoks = Stok::with(['jenis', 'varian', 'warna', 'ukuran'])->get();
-        $jenis = Jenis::all();
-        $varian = Varian::all();
-        $warna = Warna::where('status', 1)->get();
-        $ukurans = ProdukUkuran::all();
+    public function index(Request $request)
+{
+    $stoks = Stok::with(['jenis', 'varian', 'warna', 'ukuran'])
+        ->when($request->jenis_id, function ($q) use ($request) {
+            $q->where('jenis_id', $request->jenis_id);
+        })
+        ->when($request->varian_id, function ($q) use ($request) {
+            $q->where('varian_id', $request->varian_id);
+        })
+        ->when($request->warna_id, function ($q) use ($request) {
+            $q->where('warna_id', $request->warna_id);
+        })
+        ->when($request->ukuran_id, function ($q) use ($request) {
+            $q->where('ukuran_id', $request->ukuran_id);
+        })
+        ->get();
 
-        return view('admin.data_stok', compact('stoks', 'jenis', 'varian', 'warna', 'ukurans'));
-    }
+    $jenis = Jenis::all();
+    $varian = Varian::all();
+    $warna = Warna::where('status', 1)->get();
+    $ukurans = ProdukUkuran::all();
+
+    return view('admin.data_stok', compact(
+        'stoks', 'jenis', 'varian', 'warna', 'ukurans'
+    ));
+}
 
     // 🔹 Generate kode produk otomatis berdasarkan tanggal
     private function generateKodeProduk()

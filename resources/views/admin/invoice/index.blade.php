@@ -33,6 +33,8 @@
                     <option value="">Semua</option>
                     <option value="DP" {{ request('status_pembayaran') == 'DP' ? 'selected' : '' }}>DP</option>
                     <option value="Lunas" {{ request('status_pembayaran') == 'Lunas' ? 'selected' : '' }}>Lunas</option>
+                    <option value="Belum Bayar" {{ request('status_pembayaran') == 'Belum Bayar' ? 'selected' : '' }}>Belum Bayar</option>
+
                 </select>
             </div>
 
@@ -100,24 +102,31 @@
                     <td class="px-4 py-2 border">{{ $invoice->tanggal_mulai ?? '-' }}</td>
                     <td class="px-4 py-2 border">{{ $invoice->tanggal_selesai ?? '-' }}</td>
                     <td class="px-4 py-2 border text-center">
-                        <span class="px-2 py-1 rounded-full text-white text-sm 
-                            {{ $invoice->status_pembayaran == 'Lunas' ? 'bg-green-600' : 'bg-yellow-500' }}">
-                            {{ $invoice->status_pembayaran }}
-                        </span>
+                        <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium
+    {{ $invoice->status_pembayaran == 'Lunas' ? 'bg-green-100 text-green-700' :
+       ($invoice->status_pembayaran == 'DP' ? 'bg-yellow-100 text-yellow-700' :
+        'bg-gray-100 text-gray-600') }}">
+    {{ $invoice->status_pembayaran }}
+</span>
+
                     </td>
                     <td class="px-4 py-2 border text-center">
-                        <span class="inline-block px-3 py-1 rounded-full text-white text-sm font-medium 
-                            {{ $invoice->prioritas == 'Urgent' ? 'bg-red-600' : 
-                               ($invoice->prioritas == 'Sedang' ? 'bg-yellow-500' : 'bg-green-600') }}">
-                            {{ $invoice->prioritas }}
-                        </span>
+                        <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium
+    {{ $invoice->prioritas == 'Urgent' ? 'bg-red-100 text-red-700' :
+       ($invoice->prioritas == 'Sedang' ? 'bg-yellow-100 text-yellow-700' :
+        'bg-green-100 text-green-700') }}">
+    {{ $invoice->prioritas }}
+</span>
+
                     </td>
                     <td class="px-4 py-2 border text-center">
-                        <span class="inline-block px-3 py-1 rounded-full text-white text-sm font-medium whitespace-nowrap
-                            {{ $invoice->status_produksi == 'Belum Proses' ? 'bg-red-600' :
-                               ($invoice->status_produksi == 'Proses' ? 'bg-yellow-500' : 'bg-green-600') }}">
-                            {{ $invoice->status_produksi }}
-                        </span>
+                        <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium whitespace-nowrap
+    {{ $invoice->status_produksi == 'Belum Proses' ? 'bg-gray-200 text-gray-700' :
+       ($invoice->status_produksi == 'Proses' ? 'bg-blue-100 text-blue-700' :
+        'bg-green-100 text-green-700') }}">
+    {{ $invoice->status_produksi }}
+</span>
+
                     </td>
                     <td class="px-4 py-2 border text-right font-semibold">
                         Rp{{ number_format($invoice->dp ?? 0, 0, ',', '.') }}
@@ -126,21 +135,54 @@
                         Rp{{ number_format($invoice->total ?? 0, 0, ',', '.') }}
                     </td>
                     <td class="px-4 py-2 border text-center">
-                        <div class="flex gap-2 justify-center">
-                            <a href="{{ route('invoiceOnline.show', $invoice->id) }}" 
-                               class="bg-gray-200 hover:bg-gray-300 text-gray-700 px-3 py-1 rounded-lg text-sm">
-                                👁️
-                            </a>
-                            <a href="{{ route('invoiceOnline.edit', $invoice->id) }}" 
-                               class="bg-yellow-400 hover:bg-yellow-500 text-white px-3 py-1 rounded-lg text-sm">
-                                ✏️
-                            </a>
-                            <a href="{{ route('invoiceOnline.invoiceOnline.print', $invoice->id) }}" target="_blank"
-                               class="bg-blue-600 hover:bg-blue-700 text-white px-3 py-1 rounded-lg text-sm">
-                                🧾
-                            </a>
-                        </div>
-                    </td>
+    <div class="flex gap-2 justify-center">
+        
+        {{-- Detail --}}
+        <a href="{{ route('invoiceOnline.show', $invoice->id) }}"
+           class="inline-flex items-center justify-center w-9 h-9 rounded-md
+                  bg-gray-100 hover:bg-gray-200 text-gray-600 transition"
+           title="Detail">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none"
+                 viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                      d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                      d="M2.458 12C3.732 7.943 7.523 5 12 5
+                         c4.478 0 8.268 2.943 9.542 7
+                         -1.274 4.057-5.064 7-9.542 7
+                         -4.477 0-8.268-2.943-9.542-7z"/>
+            </svg>
+        </a>
+
+        {{-- Edit --}}
+        <a href="{{ route('invoiceOnline.edit', $invoice->id) }}"
+           class="inline-flex items-center justify-center w-9 h-9 rounded-md
+                  bg-yellow-100 hover:bg-yellow-200 text-yellow-600 transition"
+           title="Edit">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none"
+     viewBox="0 0 24 24" stroke="currentColor">
+    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+          d="M11 5h2m2 0l4 4-10 10H5v-4L15 5z"/>
+</svg>
+
+        </a>
+
+        {{-- Print --}}
+        <a href="{{ route('invoiceOnline.invoiceOnline.print', $invoice->id) }}" target="_blank"
+           class="inline-flex items-center justify-center w-9 h-9 rounded-md
+                  bg-blue-100 hover:bg-blue-200 text-blue-600 transition"
+           title="Print">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none"
+                 viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                      d="M6 9V2h12v7M6 18H4a2 2 0 01-2-2v-5
+                         a2 2 0 012-2h16a2 2 0 012 2v5
+                         a2 2 0 01-2 2h-2M6 14h12v8H6v-8z"/>
+            </svg>
+        </a>
+
+    </div>
+</td>
                 </tr>
 
                 {{-- Detail Row --}}
@@ -184,6 +226,10 @@
             </tbody>
         </table>
     </div>
+    {{-- 🔢 INFO JUMLAH ENTRI --}}
+<div class="mt-3 text-sm text-gray-600">
+    Menampilkan {{ $invoices->count() }} dari {{ $invoices->count() }} entri
+</div>
 </div>
 
 {{-- JS --}}

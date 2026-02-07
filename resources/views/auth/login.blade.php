@@ -1,116 +1,219 @@
 <!DOCTYPE html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
 <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="csrf-token" content="{{ csrf_token() }}">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="csrf-token" content="{{ csrf_token() }}">
 
-    <title>Login - SIM Zein T-Shirt</title>
+<title>Login - SIM Zein T-Shirt</title>
 
-    <!-- Fonts -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Poppins:wght@600;700&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 
-    <!-- Styles -->
-    <script src="https://cdn.tailwindcss.com?plugins=aspect-ratio,forms"></script>
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" />
+<script src="https://cdn.tailwindcss.com?plugins=forms"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css"/>
+<link rel="shortcut icon" type="image/png/jpg" href="images/LOGO ZEIN 1.png"/>
+<style>
+body{
+    font-family:'Inter',sans-serif;
+    min-height:100vh;
+    background:
+        linear-gradient(rgba(0,0,0,.35), rgba(0,0,0,.35)),
+        url('{{ asset("images/bgbaju.jpg") }}');
+    background-size:cover;
+    background-position:center;
+    background-repeat:no-repeat;
+}
 
-    <style>
-        :root {
-            --primary-color: #BB3322;
-            --primary-hover-color: #a12c1d;
-        }
-        body {
-            font-family: 'Inter', sans-serif;
-            background-color: #f9fafb; /* gray-50 */
-        }
-        .font-poppins {
-            font-family: 'Poppins', sans-serif;
-        }
-        .bg-primary { background-color: var(--primary-color); }
-        .text-primary { color: var(--primary-color); }
-        .border-primary { border-color: var(--primary-color); }
-        .hover\:bg-primary-dark:hover { background-color: var(--primary-hover-color); }
-        .focus\:ring-primary:focus { --tw-ring-color: var(--primary-color); }
-        .focus\:border-primary:focus { border-color: var(--primary-color); }
-    </style>
+/* BLUR PANEL */
+.blur-panel{
+    background:rgba(255,255,255,.18);
+    backdrop-filter:blur(35px);
+    -webkit-backdrop-filter:blur(35px);
+    border:1px solid rgba(255,255,255,.25);
+    box-shadow:0 40px 90px rgba(0,0,0,.25);
+}
+
+/* GLASS INPUT */
+.glass-input{
+    background:rgba(255,255,255,.25);
+    backdrop-filter:blur(12px);
+    border:1px solid rgba(255,255,255,.35);
+}
+/* UNDERLINE ONLY INPUT */
+.input-group {
+    position: relative;
+}
+
+.input-group i {
+    position: absolute;
+    left: 0;
+    bottom: 10px;
+    font-size: 14px;
+    color: rgba(0,0,0,.65);
+}
+
+.input-group input {
+    width: 100%;
+    background: transparent !important;
+    border: none !important;
+    border-bottom: 1.8px solid rgba(0,0,0,.45) !important;
+    border-radius: 0 !important;
+    padding: 8px 32px 6px 26px;
+    font-size: 14px;
+    color: #111;
+    outline: none !important;
+    box-shadow: none !important;
+}
+
+/* placeholder */
+.input-group input::placeholder {
+    color: rgba(0,0,0,.6);
+}
+
+/* focus effect */
+.input-group input:focus {
+    border-bottom-color: #BB3322 !important;
+}
+
+/* eye icon */
+.toggle-eye {
+    position: absolute;
+    right: 0;
+    bottom: 8px;
+    cursor: pointer;
+    color: rgba(0,0,0,.65);
+}
+
+/* FORCE REMOVE TAILWIND FORMS STYLE */
+.input-group input {
+    background-color: transparent !important;
+    background: transparent !important;
+
+    border: none !important;
+    border-bottom: 1.8px solid rgba(0,0,0,.45) !important;
+
+    border-radius: 0 !important;
+    box-shadow: none !important;
+
+    padding: 8px 32px 6px 26px;
+    color: #111;
+    outline: none !important;
+}
+
+/* HILANGKAN BACKGROUND SAAT AUTOFILL */
+.input-group input:-webkit-autofill,
+.input-group input:-webkit-autofill:hover,
+.input-group input:-webkit-autofill:focus,
+.input-group input:-webkit-autofill:active {
+    -webkit-box-shadow: 0 0 0 1000px transparent inset !important;
+    -webkit-text-fill-color: #111 !important;
+    transition: background-color 9999s ease-in-out 0s;
+}
+
+
+</style>
 </head>
-<body class="flex items-center justify-center min-h-screen">
 
-    <div class="w-full max-w-md p-8 space-y-6 bg-white rounded-lg shadow-md">
-        <div class="text-center">
-            {{-- Ganti dengan path logo Anda --}}
-            <img src="{{ asset('images/LOGO ZEIN 1.png') }}" alt="Zein T-Shirt Logo" class="mx-auto h-12 mb-4">
-            <h2 class="text-2xl font-bold text-gray-900 font-poppins">Login Sistem</h2>
-            <p class="mt-1 text-sm text-gray-600">Masukkan email dan password Anda</p>
-        </div>
+<body class="flex items-center justify-center px-4">
 
-        {{-- Menampilkan error validasi Laravel --}}
+<!-- MAIN CARD -->
+<div class="relative w-full max-w-4xl rounded-3xl overflow-hidden grid grid-cols-1 md:grid-cols-2 blur-panel">
+
+    <!-- LEFT PANEL -->
+    <!-- LEFT PANEL -->
+<div class="hidden md:flex flex-col justify-center items-center p-10 text-gray-900">
+
+    <!-- LOGO -->
+    <div class="mb-3">
+        <img 
+            src="{{ asset('images/LOGO ZEIN 1.png') }}"
+            class="h-20 object-contain drop-shadow-lg"
+        >
+    </div>
+
+    <!-- TAGLINE -->
+    <p class="text-sm text-center opacity-80 leading-snug">
+        Sistem Manajemen Produksi & Keuangan
+    </p>
+
+</div>
+
+
+    <!-- RIGHT PANEL -->
+    <div class="p-10 flex flex-col justify-center blur-panel">
+
+        <h2 class="text-2xl font-semibold text-gray-900 mb-2">
+            Members Log in
+        </h2>
+        <p class="text-sm text-gray-700 mb-8">
+            Silakan masukkan detail akun Admin & Bendahara
+        </p>
+
         @if ($errors->any())
-            <div class="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded relative" role="alert">
-                <strong class="font-bold">Oops! Terjadi kesalahan.</strong>
-                <ul class="mt-1 list-disc list-inside text-sm">
-                    @foreach ($errors->all() as $error)
-                        <li>{{ $error }}</li>
-                    @endforeach
-                </ul>
+            <div class="mb-4 text-sm text-red-700 bg-white/40 backdrop-blur p-3 rounded-lg">
+                {{ $errors->first() }}
             </div>
         @endif
 
-        {{-- Form Login --}}
-        <form class="space-y-5" action="{{ route('login.post') }}" method="POST">
-            @csrf {{-- Token CSRF Laravel --}}
-            <div>
-                <label for="email" class="block text-sm font-medium text-gray-700">Alamat Email</label>
-                <div class="mt-1 relative rounded-md shadow-sm">
-                     <span class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                        <i class="fas fa-envelope text-gray-400"></i>
-                    </span>
-                    <input id="email" name="email" type="email" autocomplete="email" required value="{{ old('email') }}"
-                           class="block w-full pl-10 pr-3 py-2 border {{ $errors->has('email') ? 'border-red-500' : 'border-gray-300' }} rounded-md placeholder-gray-400 focus:outline-none focus:ring-primary focus:border-primary sm:text-sm"
-                           placeholder="anda@email.com">
-                </div>
-                @error('email')
-                    <p class="mt-1 text-xs text-red-600">{{ $message }}</p>
-                @enderror
+        <form action="{{ route('login.post') }}" method="POST" class="space-y-5">
+            @csrf
+
+            <!-- EMAIL -->
+            <div class="input-group">
+    <i class="fas fa-envelope"></i>
+    <input type="email" name="email" required placeholder="Email ID">
+</div>
+
+
+            <!-- PASSWORD -->
+            <div class="input-group">
+    <i class="fas fa-lock"></i>
+    <input type="password" name="password" id="password" required placeholder="Password">
+    <span class="toggle-eye" onclick="togglePassword()">
+        <i id="eyeIcon" class="fas fa-eye"></i>
+    </span>
+</div>
+
+
+
+            <div class="flex items-center text-xs text-gray-700">
+                <input type="checkbox"
+                    class="mr-2 rounded border-gray-400 text-[#BB3322] focus:ring-[#BB3322]">
+                Remember Me?
             </div>
 
-            <div>
-                <label for="password" class="block text-sm font-medium text-gray-700">Kata Sandi</label>
-                <div class="mt-1 relative rounded-md shadow-sm">
-                     <span class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                        <i class="fas fa-lock text-gray-400"></i>
-                    </span>
-                    <input id="password" name="password" type="password" autocomplete="current-password" required
-                           class="block w-full pl-10 pr-3 py-2 border {{ $errors->has('password') ? 'border-red-500' : 'border-gray-300' }} rounded-md placeholder-gray-400 focus:outline-none focus:ring-primary focus:border-primary sm:text-sm"
-                           placeholder="********">
-                </div>
-                 @error('password')
-                    <p class="mt-1 text-xs text-red-600">{{ $message }}</p>
-                @enderror
-            </div>
-
-            {{-- Optional: Remember Me --}}
-            {{-- <div class="flex items-center">
-                <input id="remember" name="remember" type="checkbox" class="h-4 w-4 text-primary focus:ring-primary border-gray-300 rounded">
-                <label for="remember" class="ml-2 block text-sm text-gray-900">Ingat saya</label>
-            </div> --}}
-
-            <div>
-                <button type="submit"
-                        class="w-full flex justify-center py-2 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-primary hover:bg-primary-dark focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary transition duration-150 ease-in-out">
-                    <i class="fas fa-sign-in-alt mr-2 mt-0.5"></i> Masuk
-                </button>
-            </div>
+            <button type="submit"
+                class="w-full bg-[#BB3322]/90 hover:bg-[#a12c1d] text-white py-3 rounded-full font-semibold shadow-lg transition">
+                Log In
+            </button>
         </form>
 
-        <div class="text-center text-sm text-gray-500 mt-4">
-             Kembali ke <a href="{{ route('home') }}" class="font-medium text-primary hover:text-primary-dark">Beranda</a>
+        <div class="mt-6 text-center">
+            <a href="{{ route('home') }}" class="text-sm font-medium text-[#BB3322] hover:underline">
+                BACK TO BERANDA
+            </a>
         </div>
+
     </div>
-    
+</div>
+<script>
+function togglePassword() {
+    const password = document.getElementById('password');
+    const eyeIcon = document.getElementById('eyeIcon');
+
+    if (password.type === 'password') {
+        password.type = 'text';
+        eyeIcon.classList.remove('fa-eye');
+        eyeIcon.classList.add('fa-eye-slash');
+    } else {
+        password.type = 'password';
+        eyeIcon.classList.remove('fa-eye-slash');
+        eyeIcon.classList.add('fa-eye');
+    }
+}
+</script>
 
 </body>
 </html>
-

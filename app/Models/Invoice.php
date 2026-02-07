@@ -16,7 +16,7 @@ class Invoice extends Model
         'tanggal_pesan',
         'tanggal_mulai',
         'tanggal_selesai',
-         'tanggal_lunas',
+        'tanggal_lunas',
         'prioritas',
         'metode_pembayaran',
         'status_pembayaran',
@@ -28,6 +28,11 @@ class Invoice extends Model
     /**
      * Relasi ke item invoice (detail pesanan).
      */
+    public function payments()
+    {
+    return $this->hasMany(InvoicePayment::class);
+    }
+
     public function items()
     {
         return $this->hasMany(InvoiceItem::class);

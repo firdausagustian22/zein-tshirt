@@ -108,37 +108,38 @@
     </div>
 
     {{-- ===== RINCIAN PENDAPATAN ===== --}}
-    <div class="bg-white shadow rounded-xl p-6 border border-gray-100">
-        <h3 class="font-semibold text-lg mb-4 text-gray-700">Rincian Pendapatan Hari Ini</h3>
+<div class="bg-white shadow rounded-xl p-6 border border-gray-100">
+    <h3 class="font-semibold text-lg mb-4 text-gray-700">
+        Rincian Pendapatan Hari Ini
+    </h3>
 
-        <div class="space-y-2 text-sm">
-            <div class="flex justify-between">
-                <span>DP Masuk Hari Ini</span>
-                <strong>Rp {{ number_format($totalDPHariIni ?? 0, 0, ',', '.') }}</strong>
-            </div>
+    <div class="space-y-2 text-sm">
+        <div class="flex justify-between">
+            <span>Pembayaran DP Hari Ini</span>
+            <strong>
+                Rp {{ number_format($totalDPHariIni ?? 0, 0, ',', '.') }}
+            </strong>
+        </div>
 
-            <div class="flex justify-between">
-                <span>Invoice Lunas Hari Ini</span>
-                <strong>Rp {{ number_format($pendapatanLunasBaru ?? 0, 0, ',', '.') }}</strong>
-            </div>
+        <div class="flex justify-between">
+            <span>Pelunasan Invoice Hari Ini</span>
+            <strong>
+                Rp {{ number_format($pelunasanHariIni ?? 0, 0, ',', '.') }}
+            </strong>
+        </div>
 
-            <div class="flex justify-between">
-                <span>Pelunasan dari DP</span>
-                <strong>Rp {{ number_format($pelunasanDariDP ?? 0, 0, ',', '.') }}</strong>
-            </div>
+        <hr class="my-3">
 
-            <hr class="my-3">
-
-            <div class="flex justify-between text-base">
-                <span class="font-semibold">TOTAL Pendapatan Hari Ini</span>
-                <strong class="text-green-600">
-                    Rp {{ number_format($pendapatanHariIni ?? 0, 0, ',', '.') }}
-                </strong>
-            </div>
+        <div class="flex justify-between text-base">
+            <span class="font-semibold">TOTAL Pendapatan Hari Ini</span>
+            <strong class="text-green-600">
+                Rp {{ number_format($pendapatanHariIni ?? 0, 0, ',', '.') }}
+            </strong>
         </div>
     </div>
-
 </div>
+
+
 
 
 {{-- ===== SCRIPT CHART.JS ===== --}}

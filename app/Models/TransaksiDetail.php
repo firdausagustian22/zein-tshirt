@@ -27,3 +27,4 @@ class TransaksiDetail extends Model
         return $this->belongsTo(Transaksi::class, 'transaksi_id');
     }
 }
+    

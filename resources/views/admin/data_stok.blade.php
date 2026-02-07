@@ -27,6 +27,60 @@
     {{-- 🔹 Tabel Data Stok --}}
     <div class="bg-white p-4 rounded-lg shadow">
         <h3 class="font-semibold text-gray-800 mb-3">Daftar Data Stok</h3>
+        <form method="GET" class="mb-4 grid grid-cols-2 md:grid-cols-4 gap-3">
+    {{-- Filter Jenis --}}
+    <select name="jenis_id" class="border rounded-md p-2">
+        <option value="">Semua Jenis</option>
+        @foreach($jenis as $j)
+            <option value="{{ $j->id }}" {{ request('jenis_id') == $j->id ? 'selected' : '' }}>
+                {{ $j->nama }}
+            </option>
+        @endforeach
+    </select>
+
+    {{-- Filter Varian --}}
+    <select name="varian_id" class="border rounded-md p-2">
+        <option value="">Semua Varian</option>
+        @foreach($varian as $v)
+            <option value="{{ $v->id }}" {{ request('varian_id') == $v->id ? 'selected' : '' }}>
+                {{ $v->nama }}
+            </option>
+        @endforeach
+    </select>
+
+    {{-- Filter Warna --}}
+    <select name="warna_id" class="border rounded-md p-2">
+        <option value="">Semua Warna</option>
+        @foreach($warna as $w)
+            <option value="{{ $w->id }}" {{ request('warna_id') == $w->id ? 'selected' : '' }}>
+                {{ $w->nama_warna }}
+            </option>
+        @endforeach
+    </select>
+
+    {{-- Filter Ukuran --}}
+    <select name="ukuran_id" class="border rounded-md p-2">
+        <option value="">Semua Ukuran</option>
+        @foreach($ukurans as $u)
+            <option value="{{ $u->id }}" {{ request('ukuran_id') == $u->id ? 'selected' : '' }}>
+                {{ $u->nama_ukuran }}
+            </option>
+        @endforeach
+    </select>
+
+    <div class="col-span-2 md:col-span-4 flex gap-2">
+        <button type="submit" class="px-4 py-2 bg-[#bb3322] text-white rounded-md">
+            Filter
+        </button>
+        <a href="{{ route('admin.master.stok.index') }}"
+           class="px-4 py-2 bg-gray-400 text-white rounded-md">
+            Reset
+        </a>
+    </div>
+</form>
+
+
+
         <div class="overflow-x-auto">
             <table class="w-full border-collapse text-sm text-gray-700">
                 <thead style="background-color:#f9e6e4; color:#bb3322;" class="uppercase text-xs">
@@ -147,6 +201,15 @@ function stokHandler() {
     return {
         showModal: false,
         isEdit: false,
+
+        // 🔥 FILTER STATE
+        filter: {
+            jenis: '',
+            varian: '',
+            warna: '',
+            ukuran: ''
+        },
+
         form: { id:null, jenis_id:'', varian_id:'', warna_id:'', ukuran_id:'', jumlah_stok:'' },
 
         openModal() {
@@ -168,10 +231,19 @@ function stokHandler() {
         },
         resetForm() {
             this.form = { id:null, jenis_id:'', varian_id:'', warna_id:'', ukuran_id:'', jumlah_stok:'' };
+        },
+
+        // 🔥 LOGIC FILTER
+        matchFilter(stok) {
+            return (!this.filter.jenis || stok.jenis_id == this.filter.jenis)
+                && (!this.filter.varian || stok.varian_id == this.filter.varian)
+                && (!this.filter.warna || stok.warna_id == this.filter.warna)
+                && (!this.filter.ukuran || stok.ukuran_id == this.filter.ukuran);
         }
     }
 }
 </script>
+
 
 <style>[x-cloak]{display:none}</style>
 @endsection

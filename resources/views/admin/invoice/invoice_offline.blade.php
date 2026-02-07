@@ -17,11 +17,220 @@
 
     {{-- 🔹 Header --}}
     <div class="flex justify-between items-center p-4 bg-white rounded-lg shadow">
-        <h2 class="text-xl font-semibold text-gray-800">Transaksi Penjualan Offline</h2>
+    <h2 class="text-xl font-semibold text-gray-800">Transaksi Penjualan Offline</h2>
+
+    <button 
+    @click="page = 'create'"
+    class="bg-[#bb3322] text-white px-4 py-2 rounded-md hover:bg-[#a12b1c] transition">
+    + Buat Invoice Offline
+</button>
+</div>
+
+    {{-- 🔹 Tabel Riwayat Transaksi Offline --}}
+
+    <div x-show="page === 'index'" x-transition
+     class="bg-white p-6 rounded-lg shadow-soft">
+
+    <h3 class="text-lg font-semibold text-gray-800 mb-4">
+        Riwayat Invoice Offline
+    </h3>
+
+
+    <div class="overflow-x-auto">
+        {{-- 🔍 Filter Riwayat --}}
+<div class="grid grid-cols-1 md:grid-cols-5 gap-4 mb-4">
+
+    {{-- Nomor Invoice --}}
+    <div>
+        <label class="block text-xs font-semibold text-gray-600 mb-1">
+            Nomor Invoice
+        </label>
+        <input 
+            type="text"
+            x-model="filterKode"
+            placeholder="Contoh: INV-OFF-2026"
+            class="border rounded-md p-2 w-full"
+        >
     </div>
 
+    {{-- Tanggal Awal --}}
+    <div>
+        <label class="block text-xs font-semibold text-gray-600 mb-1">
+            Tanggal Awal
+        </label>
+        <input 
+            type="date"
+            x-model="filterTanggalAwal"
+            class="border rounded-md p-2 w-full"
+        >
+    </div>
+
+    {{-- Tanggal Akhir --}}
+    <div>
+        <label class="block text-xs font-semibold text-gray-600 mb-1">
+            Tanggal Akhir
+        </label>
+        <input 
+            type="date"
+            x-model="filterTanggalAkhir"
+            class="border rounded-md p-2 w-full"
+        >
+    </div>
+
+    {{-- Nama Pelanggan --}}
+    <div>
+        <label class="block text-xs font-semibold text-gray-600 mb-1">
+            Nama Pelanggan
+        </label>
+        <select 
+            x-model="filterPelanggan"
+            class="border rounded-md p-2 w-full"
+        >
+            <option value="">Semua Pelanggan</option>
+            @foreach($pelanggans as $p)
+                <option value="{{ $p->nama }}">{{ $p->nama }}</option>
+            @endforeach
+        </select>
+    </div>
+
+    {{-- Reset --}}
+    <div class="flex items-end">
+        <button 
+            @click="
+                filterKode='';
+                filterTanggalAwal='';
+                filterTanggalAkhir='';
+                filterPelanggan='';
+            "
+            class="w-full bg-gray-200 hover:bg-gray-300 rounded-md px-4 py-2 text-sm"
+        >
+            Reset Filter
+        </button>
+    </div>
+
+</div>
+
+
+        <table class="w-full text-sm text-left text-gray-600 custom-table">
+        <thead class="text-xs text-gray-700 uppercase bg-gray-50 border-b">
+            <tr>
+                <th class="px-4 py-3 w-8"></th>
+                <th class="px-6 py-3">Kode Invoice</th>
+                <th class="px-6 py-3">Tanggal</th>
+                <th class="px-6 py-3">Pelanggan</th>
+                <th class="px-6 py-3 text-right">Total</th>
+                <th class="px-6 py-3 text-center">Aksi</th>
+            </tr>
+        </thead>
+            <tbody>
+@forelse($transaksis as $t)
+    <tbody x-data="{ open: false }" class="border-b">
+
+        {{-- ROW UTAMA --}}
+        <tr 
+            data-row
+            class="border-b hover:bg-gray-50"
+            x-show="
+                (!filterKode || '{{ strtolower($t->kode_transaksi) }}'.includes(filterKode.toLowerCase())) &&
+                (!filterTanggalAwal || '{{ $t->created_at->format('Y-m-d') }}' >= filterTanggalAwal) &&
+                (!filterTanggalAkhir || '{{ $t->created_at->format('Y-m-d') }}' <= filterTanggalAkhir) &&
+                (!filterPelanggan || '{{ strtolower($t->pelanggan->nama ?? '') }}'.includes(filterPelanggan.toLowerCase()))
+            "
+        >
+            {{-- DROPDOWN BUTTON --}}
+            <td class="px-4 py-3 text-center">
+    <button
+        @click="open = !open"
+        class="text-gray-500 hover:text-gray-900 transition-transform"
+        :class="open ? 'rotate-90' : ''">
+        ▸
+    </button>
+</td>
+
+
+            <td class="px-6 py-3 font-medium text-gray-900">
+    {{ $t->kode_transaksi }}
+</td>
+
+<td class="px-6 py-3">
+    {{ $t->created_at->format('d/m/Y H:i') }}
+</td>
+
+<td class="px-6 py-3">
+    {{ $t->pelanggan->nama ?? '-' }}
+</td>
+
+<td class="px-6 py-3 text-right font-semibold">
+    Rp {{ number_format($t->total, 0, ',', '.') }}
+</td>
+
+<td class="px-6 py-3 text-center">
+    <a href="{{ url('/invoice/print/'.$t->id) }}" target="_blank"
+       class="text-blue-600 hover:text-blue-900 transition">
+        <i class="fas fa-print"></i> Cetak
+    </a>
+</td>
+
+        </tr>
+
+        {{-- DETAIL PRODUK (AWALNYA TERSEMBUNYI) --}}
+        <tr x-show="open" x-transition x-cloak>
+    <td colspan="6" class="bg-gray-50 px-8 py-4">
+        <p class="font-semibold mb-2 text-gray-700">
+            Detail Produk
+        </p>
+
+        <ul class="space-y-1 text-sm">
+            @foreach($t->details as $d)
+                <li class="flex justify-between border-b pb-1">
+                    <span>
+                        {{ $d->nama_produk }}
+                        <span class="text-gray-500">(x{{ $d->qty }})</span>
+                    </span>
+                    <span class="font-medium">
+                        Rp {{ number_format($d->subtotal, 0, ',', '.') }}
+                    </span>
+                </li>
+            @endforeach
+        </ul>
+    </td>
+</tr>
+
+
+    </tbody>
+@empty
+    <tr>
+        <td colspan="6" class="text-center py-4 text-gray-500">
+            Belum ada transaksi offline
+        </td>
+    </tr>
+@endforelse
+</tbody>
+
+        </table>
+        <div class="mt-4 flex justify-between items-center text-sm text-gray-600">
+    <span>
+        Menampilkan <span x-text="filteredCount"></span>
+        dari <span x-text="totalData"></span> entri
+    </span>
+</div>
+
+
+    </div>
+</div>
+
+
     {{-- 🔹 Form Pilihan Produk dan Keranjang --}}
-    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+    <div x-show="page === 'create'" x-transition x-cloak class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+
+        <div class="col-span-3 flex justify-between items-center mb-2">
+    <h3 class="text-lg font-semibold text-gray-800">Buat Invoice Offline</h3>
+    <button 
+        @click="page = 'index'"
+        class="text-sm text-gray-600 hover:text-red-600">
+        ← Kembali ke Riwayat
+    </button>
+</div>
 
         {{-- 🧩 Kolom Kiri: Pilihan Produk --}}
         <div class="col-span-2 bg-white p-6 rounded-lg shadow space-y-4">
@@ -177,6 +386,16 @@
 <script>
 function invoiceHandler() {
     return {
+
+        filterKode: '', 
+        filterTanggalAwal: '', 
+        filterTanggalAkhir: '',
+        filterPelanggan: '', 
+        page: 'index', 
+        
+        totalData: {{ $transaksis->count() }},
+        filteredCount: {{ $transaksis->count() }},
+
         kategori_id: '', warnas: [], warna_id: '', jenis_id: '', varian_id: '', ukuran_id: '',
         harga: 0, stok: 0, qty: 1, keranjang: [],
         pelanggan_id: '', metode: 'Cash', total: 0,
@@ -243,6 +462,22 @@ function invoiceHandler() {
             this.total += subtotal;
             this.qty = 1;
         },
+
+        //update counter
+        get filteredCount() {
+    return {{ $transaksis->count() }} - {{ $transaksis->count() }} +
+    @json($transaksis).filter(t => {
+        const kode = t.kode_transaksi.toLowerCase()
+        const pelanggan = (t.pelanggan?.nama || '').toLowerCase()
+        const tanggal = t.created_at.slice(0, 10)
+
+        return (!this.filterKode || kode.includes(this.filterKode.toLowerCase())) &&
+               (!this.filterTanggalAwal || tanggal >= this.filterTanggalAwal) &&
+               (!this.filterTanggalAkhir || tanggal <= this.filterTanggalAkhir) &&
+               (!this.filterPelanggan || pelanggan.includes(this.filterPelanggan.toLowerCase()))
+    }).length
+},
+
 
         // 🔹 Update Qty (tambah/kurang)
         tambahQty(index) {
@@ -314,7 +549,8 @@ checkout() {
             this.stok = 0;
             this.qty = 1;
             this.jumlahBayar = 0;
-            this.pelanggan_id = '';
+            this.pelanggan_id = ''
+            this.page = 'index';;
         } else {
             alert(data.message || 'Terjadi kesalahan saat checkout.');
         }
@@ -325,4 +561,5 @@ checkout() {
 }
 }
 </script>
+
 @endsection

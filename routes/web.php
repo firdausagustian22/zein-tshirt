@@ -20,6 +20,8 @@ use App\Http\Controllers\Admin\Master\JenisKainController;
 use App\Http\Controllers\Admin\UserManagementController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Bendahara\BendaharaController;
+use App\Http\Controllers\Admin\ContentController;
+
 
 /*
 |--------------------------------------------------------------------------
@@ -37,7 +39,6 @@ Route::get('/tentang-kami', [PageController::class, 'about'])->name('about');
 Route::get('/kontak', [PageController::class, 'contact'])->name('contact');
 
 Route::get('/catalog', [CatalogController::class, 'index'])->name('catalog.index');
-Route::get('/produk/{slug}', [CatalogController::class, 'show'])->name('catalog.show');
 
 // ==============================
 // 🔹 Autentikasi (Login )
@@ -126,9 +127,15 @@ Route::middleware(['auth', 'role:admin'])
         Route::prefix('master')->name('master.')->group(function () {
 
             // Produk
-            Route::resource('produk', ProdukController::class)
-                ->except(['create', 'edit']);
-            Route::get('produk/{produk}', [ProdukController::class, 'show'])->name('produk.show');
+           Route::resource('produk', App\Http\Controllers\Admin\Master\ProdukController::class)
+        ->except(['show']); 
+
+    // Route Manual Show (Untuk API Detail di Modal Index)
+    Route::get('produk/{produk}', [App\Http\Controllers\Admin\Master\ProdukController::class, 'show'])->name('produk.show');
+
+    // Custom Routes (Toggle & Duplicate)
+    Route::post('/produk/{id}/toggle-status', [App\Http\Controllers\Admin\Master\ProdukController::class, 'toggleStatus'])->name('produk.toggle');
+    Route::post('/produk/{produk}/duplicate', [App\Http\Controllers\Admin\Master\ProdukController::class, 'duplicate'])->name('produk.duplicate');
 
             // Jenis
             Route::resource('jenis', JenisController::class)
@@ -138,6 +145,10 @@ Route::middleware(['auth', 'role:admin'])
             // Varian
             Route::resource('varian', VarianController::class)
                 ->except(['show', 'create', 'edit']);
+
+                // Route Khusus Jasa
+            Route::resource('jasa', App\Http\Controllers\Admin\Master\JasaController::class);
+            Route::patch('jasa/{id}/toggle', [App\Http\Controllers\Admin\Master\JasaController::class, 'toggleStatus'])->name('jasa.toggle');
 
             // Warna
             Route::resource('warna', WarnaController::class)
@@ -195,6 +206,77 @@ Route::prefix('invoice-online')->name('invoiceOnline.')->group(function () {
 });
 
 
+// ==============================================================
+// 🔹 MANAJEMEN KONTEN WEBSITE (BACKEND)
+// ==============================================================
+
+Route::middleware(['auth', 'role:admin'])
+    ->prefix('admin/content')
+    ->name('admin.content.') // Prefix nama route jadi 'admin.content.'
+    ->group(function() {
+    
+    // 1. Hero Slider
+    Route::get('/slides', [ContentController::class, 'slidesIndex'])->name('slides');
+    Route::post('/slides', [ContentController::class, 'slidesStore'])->name('slides.store');
+    Route::put('/slides/{id}', [ContentController::class, 'slidesUpdate'])->name('slides.update');
+    Route::delete('/slides/{id}', [ContentController::class, 'slidesDestroy'])->name('slides.destroy');
+    Route::post('/slides/reorder', [ContentController::class, 'slidesReorder'])->name('slides.reorder');
+    
+
+    // 2. Statistik (Counter)
+    Route::get('/stats', [ContentController::class, 'statsIndex'])->name('stats');
+    Route::post('/stats', [ContentController::class, 'statsStore'])->name('stats.store');
+
+    // 3. Tentang Kami
+    Route::get('/about', [ContentController::class, 'aboutIndex'])->name('about');
+    Route::post('/about', [ContentController::class, 'aboutUpdate'])->name('about.update');
+
+    // 4. Kontak
+    Route::get('/contact', [ContentController::class, 'contactIndex'])->name('contact');
+    Route::put('/contact', [ContentController::class, 'contactUpdate'])->name('contact.update');
+
+    // 5. Katalog (Preview)
+    Route::get('/catalog', [ContentController::class, 'catalogIndex'])->name('catalog');
+
+    // 6. Testimoni
+    Route::get('/testimonials', [ContentController::class, 'testimonialsIndex'])->name('testimonials');
+    Route::post('/testimonials', [ContentController::class, 'testimonialsStore'])->name('testimonials.store');
+    Route::delete('/testimonials/{id}', [ContentController::class, 'testimonialsDestroy'])->name('testimonials.destroy');
+});
+
+// =========================================================================
+// 🟢 FRONTEND ROUTES (Halaman Publik)
+// =========================================================================
+
+Route::controller(PageController::class)->group(function() {
+    
+    // 1. Beranda
+    Route::get('/', 'home')->name('home');
+
+    // 2. Tentang Kami
+    Route::get('/about', 'about')->name('about');
+
+    // 3. Kontak
+    Route::get('/contact', 'contact')->name('contact');
+    
+    // 4. Katalog & Detail Produk
+    Route::prefix('catalog')->name('catalog.')->group(function () {
+        Route::get('/', [PageController::class, 'catalogHarga'])->name('index'); // Default ke Harga
+        Route::get('/harga', [PageController::class, 'catalogHarga'])->name('harga');
+        Route::get('/warna', [PageController::class, 'catalogWarna'])->name('warna');
+        Route::get('/size-chart', [PageController::class, 'catalogSize'])->name('size');
+        Route::get('/{slug}', [PageController::class, 'showProduct'])->name('show');
+    });
+
+    // 🟢 5. Testimoni (BARU)
+    // 1. Route untuk menampilkan Halaman Testimoni
+    Route::get('/testimonials', 'testimonials')->name('testimonials'); 
+    // 2. Route untuk Proses Kirim Testimoni (Form)
+    Route::post('/testimonials/submit', 'storeTestimonial')->name('testimonials.store');
+});
+
+
+
 
 // ==============================
 // 🔹 Dashboard Bendahara
@@ -237,15 +319,26 @@ Route::middleware(['auth', 'role:bendahara'])
     [\App\Http\Controllers\Bendahara\BendaharaController::class, 'laporanBulanan']
     )->name('bulanan');
 
+    Route::get(
+    '/bendahara/laporan-bulanan/export-excel',
+    [BendaharaController::class, 'exportBulananExcel']
+)->name('laporan-bulanan.export-excel');
+
+
         // Laporan Tahunan
-        Route::get('/laporan/tahunan', function () {
-            return view('bendahara.laporan_tahunan');
-        })->name('tahunan');
+        Route::get('/laporan-tahunan', [
+        App\Http\Controllers\Bendahara\BendaharaController::class,
+        'laporanTahunan'
+    ])->name('laporan.tahunan');
+
+    Route::get('/bendahara/laporan/tahunan/export', 
+    [BendaharaController::class, 'exportTahunan']
+    )->name('laporan.tahunan.export');
 
         // Laporan Piutang
-        Route::get('/laporan/piutang', function () {
-            return view('bendahara.laporan_piutang');
-        })->name('piutang');
+         Route::get('/laporan/piutang', [\App\Http\Controllers\Bendahara\BendaharaController::class, 'laporanPiutang'])->name('piutang');
+
+    Route::get('/laporan/piutang/export', [BendaharaController::class, 'exportPiutangExcel'])->name('piutang.export');
     });
 
 

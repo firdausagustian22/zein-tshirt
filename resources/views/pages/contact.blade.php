@@ -1,74 +1,139 @@
 @extends('layouts.app')
 
-@section('title', 'Kontak Kami - Zein T-Shirt')
+@section('title', 'Hubungi Kami - Zein T-Shirt Konveksi Sidoarjo')
 
 @section('content')
-    <div class="bg-white p-6 md:p-8 rounded-lg shadow-md max-w-3xl mx-auto">
-        <h1 class="text-3xl font-bold text-center mb-8 text-primary">Hubungi Kami</h1>
 
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
-            <!-- Info Kontak & Media Sosial -->
-            <div>
-                <h2 class="text-xl font-semibold text-gray-800 mb-4">Informasi Kontak</h2>
-                <div class="space-y-4 text-gray-700">
-                    <div class="flex items-start">
-                        <i class="fab fa-whatsapp fa-lg mt-1 mr-3 text-green-500 w-5 text-center"></i>
-                        <div>
-                            <strong>WhatsApp:</strong><br>
-                            <a href="https://wa.me/6289523363610" target="_blank" rel="noopener noreferrer" class="hover:text-primary break-all">0895-2336-3610</a>
+    
+
+
+    {{-- ================= 2. MAIN CONTENT (Grid Layout) ================= --}}
+    {{-- Menggunakan margin-top negatif yang terukur dan padding bottom yang konsisten --}}
+    <div class="container mx-auto px-6 max-w-7xl mt-20 relative z-5 pb-50">
+        <div class="bg-white rounded-3xl shadow-2xl overflow-hidden border border-gray-100">
+            <div class="grid grid-cols-1 lg:grid-cols-2">
+                
+                {{-- KOLOM KIRI: INFO KONTAK --}}
+                <div class="p-8 md:p-12 lg:p-16 space-y-10">
+                    <h3 class="text-2xl font-bold text-gray-800 mb-2 border-l-4 border-[#BB3322] pl-4">
+                        Informasi Kontak
+                    </h3>
+
+                    <div class="space-y-8">
+                        {{-- Item 1: Alamat --}}
+                        <div class="flex items-start gap-5 group">
+                            <div class="w-12 h-12 rounded-xl bg-red-50 text-[#BB3322] flex items-center justify-center text-xl shrink-0 group-hover:scale-110 transition-transform shadow-sm">
+                                <i class="fas fa-map-marked-alt"></i>
+                            </div>
+                            <div>
+                                <h4 class="font-bold text-gray-900 text-lg">Workshop & Store</h4>
+                                <p class="text-gray-600 mt-1 leading-relaxed">
+                                    {{ $profile->address ?? 'Jl. Ngampelsari RT.06/RW.02, Candi, Sidoarjo, Jawa Timur' }}
+                                </p>
+                            </div>
                         </div>
-                    </div>
-                    <div class="flex items-start">
-                        <i class="fab fa-instagram fa-lg mt-1 mr-3 text-pink-600 w-5 text-center"></i>
-                        <div>
-                            <strong>Instagram:</strong><br>
-                            <a href="https://www.instagram.com/zeintshirt_sda?igsh=MWljc24wbmIyNTVwOA==" target="_blank" rel="noopener noreferrer" class="hover:text-primary break-all">@zeintshirt_sda</a>
+
+                        {{-- Item 2: WhatsApp --}}
+                        <div class="flex items-start gap-5 group">
+                            <div class="w-12 h-12 rounded-xl bg-green-50 text-green-600 flex items-center justify-center text-xl shrink-0 group-hover:scale-110 transition-transform shadow-sm">
+                                <i class="fab fa-whatsapp"></i>
+                            </div>
+                            <div>
+                                <h4 class="font-bold text-gray-900 text-lg">WhatsApp Admin</h4>
+                                <p class="text-gray-600 text-sm mb-1">Respon cepat di jam kerja.</p>
+                                @php
+                                    $phone = preg_replace('/^0/', '62', preg_replace('/[^0-9]/', '', $profile->phone ?? '6289523363610'));
+                                @endphp
+                                <a href="https://wa.me/{{ $phone }}" target="_blank" class="inline-flex items-center text-green-600 font-bold hover:underline text-lg">
+                                    +{{ $phone }} <i class="fas fa-external-link-alt ml-2 text-xs"></i>
+                                </a>
+                            </div>
                         </div>
-                    </div>
-                     <div class="flex items-start">
-                         <i class="fab fa-tiktok fa-lg mt-1 mr-3 text-black w-5 text-center"></i>
-                         <div>
-                             <strong>TikTok:</strong><br>
-                             <a href="https://www.tiktok.com/@zeintshirt_sda?_t=ZS-90c7PfB5q09&_r=1" target="_blank" rel="noopener noreferrer" class="hover:text-primary break-all">@zeintshirt_sda</a>
-                         </div>
-                    </div>
-                     <div class="flex items-start">
-                         <i class="fas fa-store fa-lg mt-1 mr-3 text-gray-700 w-5 text-center"></i>
-                         <div>
-                             <strong>TikTok Shop:</strong><br>
-                             <a href="https://vt.tiktok.com/ZSUxeH1uH/?page=Mall" target="_blank" rel="noopener noreferrer" class="hover:text-primary break-all">Zein Tshirt Sidoarjo</a>
-                         </div>
-                    </div>
-                     <div class="flex items-start">
-                         <i class="fas fa-map-marker-alt fa-lg mt-1 mr-3 text-red-500 w-5 text-center"></i>
-                         <div>
-                            <strong>Alamat:</strong><br>
-                            Jl. Ngampelsari, RT.06/RW.02, Ngampelsari, Kec. Candi, Kabupaten Sidoarjo, Jawa Timur 61271
-                            <a href="https://share.google/ArUTeVY6bpsVgK9GI" target="_blank" rel="noopener noreferrer" class="text-sm text-blue-600 hover:underline block mt-1">(Lihat di Google Maps)</a>
+
+                        {{-- Item 3: Jam Operasional --}}
+                        <div class="flex items-start gap-5 group">
+                            <div class="w-12 h-12 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center text-xl shrink-0 group-hover:scale-110 transition-transform shadow-sm">
+                                <i class="fas fa-clock"></i>
+                            </div>
+                            <div class="flex-1">
+                                <h4 class="font-bold text-gray-900 text-lg">Jam Operasional</h4>
+                                <div class="flex justify-between text-sm text-gray-600 mt-2 border-b border-gray-100 pb-2">
+                                    <span>{{ $profile->hari_kerja ?? 'Senin - Sabtu' }}</span>
+                                    <span class="font-bold text-gray-800">{{ $profile->jam_kerja ?? '08.00 - 17.00' }}</span>
+                                </div>
+                                <div class="flex justify-between text-sm text-gray-600 mt-2">
+                                    <span>Minggu</span>
+                                    <span class="text-red-500 font-bold">Libur</span>
+                                </div>
+                                
+                                {{-- Social Media Mini --}}
+                                <div class="mt-6 pt-4 border-t border-gray-100 flex gap-3">
+                                    @if(isset($profile->link_instagram))
+                                    <a href="{{ $profile->link_instagram }}" class="w-10 h-10 rounded-full bg-gray-100 flex items-center justify-center text-gray-500 hover:bg-[#BB3322] hover:text-white transition"><i class="fab fa-instagram"></i></a>
+                                    @endif
+                                    @if(isset($profile->link_tiktok))
+                                    <a href="{{ $profile->link_tiktok }}" class="w-10 h-10 rounded-full bg-gray-100 flex items-center justify-center text-gray-500 hover:bg-black hover:text-white transition"><i class="fab fa-tiktok"></i></a>
+                                    @endif
+                                </div>
+                            </div>
                         </div>
                     </div>
                 </div>
-            </div>
 
-            <!-- Peta Google Maps (Placeholder/Embed) -->
-            <div>
-                 <h2 class="text-xl font-semibold text-gray-800 mb-4">Lokasi Kami</h2>
-                 {{-- Anda bisa mengganti ini dengan Google Maps Embed Code --}}
-                 <div class="aspect-w-16 aspect-h-9 border rounded-lg overflow-hidden shadow">
-                     <iframe
-                         src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3956.326343461877!2d112.71079531477598!3d-7.428988994640103!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x2dd7e0a8aaaaaaab%3A0xc3e6e8e8e8e8e8e8!2sZein%20T-Shirt!5e0!3m2!1sen!2sid!4v1678888888888!5m2!1sen!2sid"
-                         width="100%"
-                         height="350"
-                         style="border:0;"
-                         allowfullscreen=""
-                         loading="lazy"
-                         referrerpolicy="no-referrer-when-downgrade">
+                {{-- KOLOM KANAN: GOOGLE MAPS --}}
+                <div class="relative min-h-[450px] bg-gray-200">
+                    <iframe 
+                        src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3956.27302482756!2d112.7214!3d-7.435!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x0%3A0x0!2zN8KwMjYnMDYuMCJTIDExMsKwNDMnMTcuMCJF!5e0!3m2!1sid!2sid!4v1700000000000" 
+                        class="absolute inset-0 w-full h-full grayscale-[20%] hover:grayscale-0 transition-all duration-500"
+                        style="border:0;" 
+                        allowfullscreen="" 
+                        loading="lazy" 
+                        referrerpolicy="no-referrer-when-downgrade">
                     </iframe>
-                    {{-- Ganti URL src dengan embed code yang benar jika ada --}}
-                    {{-- Placeholder jika tidak ada embed code: --}}
-                    {{-- <div class="bg-gray-200 w-full h-[350px] flex items-center justify-center text-gray-500">Google Maps Embed Placeholder</div> --}}
-                 </div>
+                    
+                    <div class="absolute bottom-6 left-6 bg-white/95 backdrop-blur-md px-5 py-3 rounded-xl shadow-xl border border-gray-200">
+                        <p class="text-[10px] font-black text-gray-400 uppercase tracking-widest">Lokasi Kami</p>
+                        <p class="text-sm font-bold text-[#BB3322]">Sidoarjo, Jawa Timur</p>
+                    </div>
+                </div>
+
             </div>
         </div>
     </div>
+
+    {{-- ================= 3. CTA SECTION ================= --}}
+    <section class="py-20 bg-gray-50">
+        <div class="container mx-auto px-6">
+            <div class="bg-gray-900 rounded-[3rem] p-10 md:p-16 relative overflow-hidden text-center shadow-2xl group">
+                <div class="absolute inset-0 bg-[url('https://www.transparenttextures.com/patterns/cubes.png')] opacity-10"></div>
+                <div class="absolute top-0 right-0 w-64 h-64 bg-[#BB3322] rounded-full blur-[100px] opacity-30 group-hover:opacity-50 transition duration-700"></div>
+                <div class="absolute bottom-0 left-0 w-64 h-64 bg-blue-600 rounded-full blur-[100px] opacity-20 group-hover:opacity-40 transition duration-700"></div>
+
+                <div class="relative z-10 max-w-3xl mx-auto">
+                    <h2 class="text-3xl md:text-5xl font-bold text-white mb-6 font-poppins">
+                        Siap Wujudkan Kaos Impian?
+                    </h2>
+                    <p class="text-gray-400 text-lg mb-10 leading-relaxed">
+                        Dapatkan konsultasi gratis desain, pilihan bahan premium, dan penawaran harga terbaik khusus hari ini.
+                    </p>
+                    
+                    <div class="flex flex-col sm:flex-row justify-center gap-4">
+                        <a href="https://wa.me/{{ $phone }}?text=Halo%20Admin,%20saya%20tertarik%20order..." 
+                           target="_blank"
+                           class="inline-flex items-center justify-center gap-3 bg-[#BB3322] text-white px-8 py-4 rounded-full font-bold text-lg hover:bg-[#a22a1a] hover:scale-105 transition-all shadow-lg shadow-red-900/30">
+                            <i class="fab fa-whatsapp text-2xl"></i>
+                            <span>Chat WhatsApp</span>
+                        </a>
+                        
+                        <a href="{{ route('catalog.index') }}" 
+                           class="inline-flex items-center justify-center gap-3 bg-transparent border-2 border-white/20 text-white px-8 py-4 rounded-full font-bold text-lg hover:bg-white hover:text-gray-900 hover:border-white transition-all">
+                            <span>Lihat Katalog</span>
+                            <i class="fas fa-arrow-right"></i>
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
 @endsection

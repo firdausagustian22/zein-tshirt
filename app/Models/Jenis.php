@@ -9,7 +9,7 @@ class Jenis extends Model
     protected $table = 'jenis';
     protected $fillable = ['nama'];
 
-    public function produk()
+    public function produks()
     {
         return $this->hasMany(Produk::class);
     }

@@ -1,7 +1,32 @@
 @extends('layouts.admin_layout')
 
 @section('content')
-<div class="max-w-5xl mx-auto bg-white shadow-lg rounded-xl p-10 text-gray-800">
+
+<div class="max-w-5xl mx-auto mb-4 flex justify-between items-center print:hidden">
+
+    {{-- ⬅ KEMBALI (KIRI ATAS) --}}
+    <a href="{{ route('invoiceOnline.index') }}"
+       title="Kembali"
+       class="flex items-center gap-2 text-gray-600 hover:text-gray-900 transition text-base">
+        <i class="fas fa-arrow-left text-lg"></i>
+        <span class="hidden sm:inline">Kembali</span>
+    </a>
+
+    {{-- ⬇ DOWNLOAD PDF (KANAN ATAS) --}}
+    <button
+        type="button"
+        title="Download PDF"
+        onclick="downloadInvoicePDF()"
+        class="flex items-center gap-2 text-red-600 hover:text-red-800 transition text-base font-medium">
+        <i class="fas fa-file-pdf text-lg"></i>
+        <span>Download PDF</span>
+    </button>
+
+</div>
+    
+
+
+<div id="invoice-area" class="max-w-5xl mx-auto bg-white shadow-lg rounded-xl p-10 text-gray-800">
     {{-- Header --}}
     <div class="flex justify-between items-center border-b pb-4 mb-6">
         <div class="flex items-center space-x-3">
@@ -95,7 +120,16 @@
         @endif
 
         <hr class="my-1 border-gray-300">
-        <p class="text-lg font-bold text-gray-900">Jumlah : Rp {{ number_format(($invoice->total - ($invoice->dp ?? 0)), 0, ',', '.') }}</p>
+        @php
+    $jumlahAkhir = strtolower($invoice->status_pembayaran) === 'dp'
+        ? max(0, $invoice->total - ($invoice->dp ?? 0))
+        : $invoice->total;
+@endphp
+
+<p class="text-lg font-bold text-gray-900">
+    Jumlah : Rp {{ number_format($jumlahAkhir, 0, ',', '.') }}
+</p>
+
     </div>
 
     {{-- Footer --}}
@@ -106,7 +140,25 @@
     </div>
 </div>
 
+
 {{-- CSS cetak --}}
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+<script>
+function downloadInvoicePDF() {
+    const element = document.getElementById('invoice-area');
+
+    const opt = {
+        margin:       0.5,
+        filename:     'Invoice-{{ $invoice->invoice_number }}.pdf',
+        image:        { type: 'jpeg', quality: 0.98 },
+        html2canvas:  { scale: 2, useCORS: true },
+        jsPDF:        { unit: 'cm', format: 'a4', orientation: 'portrait' }
+    };
+
+    html2pdf().set(opt).from(element).save();
+}
+</script>
+
 <style>
 @media print {
     .print\:hidden { display: none !important; }
